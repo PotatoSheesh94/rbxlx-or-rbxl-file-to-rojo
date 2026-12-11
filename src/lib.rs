@@ -168,16 +168,22 @@ fn repr_instance<'a>(
 
         other_class => {
             // When all else fails, we can make a meta folder if there's scripts in it
-            match rbx_reflection::get_class_descriptor(other_class) {
+            match rbx_reflection_database::get_bundled()
+                .classes
+                .get(other_class)
+            {
                 Some(reflected) => {
                     let treat_as_service = RESPECTED_SERVICES.contains(other_class);
-                    // Don't represent services not in respected-services
-                    if reflected.is_service() && !treat_as_service {
+                    let is_service = reflected
+                        .tags
+                        .contains(&rbx_reflection::ClassTag::Service);
+                    // Don't represent services not in respected-services.
+                    if is_service && !treat_as_service {
                         return None;
                     }
 
                     if treat_as_service {
-                        // Don't represent empty services
+                        // Don't represent empty services.
                         if child.children().is_empty() {
                             return None;
                         }
@@ -190,11 +196,9 @@ fn repr_instance<'a>(
                                 .push(Instruction::add_to_tree(&child, new_base.to_path_buf()));
                         }
 
-                        if !child.children().is_empty() {
-                            instructions.push(Instruction::CreateFolder {
-                                folder: new_base.clone(),
-                            });
-                        }
+                        instructions.push(Instruction::CreateFolder {
+                            folder: new_base.clone(),
+                        });
 
                         return Some((instructions, new_base));
                     }
