@@ -184,3 +184,52 @@ fn run_tests() {
         process_instructions(&tree, &mut filesystem);
     }
 }
+
+#[test]
+fn asset_content_map_survives_xml_and_binary_round_trip() {
+    use rbx_dom_weak::types::AssetContentMap;
+
+    let source = r#"<roblox version="4">
+        <Item class="Terrain" referent="RBX0">
+            <Properties>
+                <string name="Name">Terrain</string>
+                <AssetContentMap name="VoxelGridAssetContentMap">[{"key":"L3;0,0,0;N4","data":"VlhGRwAB"}]</AssetContentMap>
+            </Properties>
+        </Item>
+    </roblox>"#;
+
+    let xml_tree = rbx_xml::from_str_default(source)
+        .expect("couldn't decode Expanded Terrain XML fixture");
+    let terrain_ref = xml_tree.root().children()[0];
+    let terrain = xml_tree
+        .get_by_ref(terrain_ref)
+        .expect("Expanded Terrain instance was missing");
+
+    let mut expected = AssetContentMap::new();
+    expected.insert(
+        "L3;0,0,0;N4".to_owned(),
+        vec![0x55, 0x58, 0x46, 0x47, 0x00, 0x01].into(),
+    );
+    assert_eq!(
+        terrain.properties.get("VoxelGridAssetContentMap"),
+        Some(&Variant::from(expected.clone())),
+        "XML decoder did not preserve the Expanded Terrain map"
+    );
+
+    let mut binary = Vec::new();
+    rbx_binary::to_writer(&mut binary, &xml_tree, xml_tree.root().children())
+        .expect("couldn't encode Expanded Terrain fixture as binary");
+
+    let binary_tree = rbx_binary::from_reader(binary.as_slice())
+        .expect("couldn't decode Expanded Terrain binary fixture");
+    let binary_terrain_ref = binary_tree.root().children()[0];
+    let binary_terrain = binary_tree
+        .get_by_ref(binary_terrain_ref)
+        .expect("binary Expanded Terrain instance was missing");
+
+    assert_eq!(
+        binary_terrain.properties.get("VoxelGridAssetContentMap"),
+        Some(&Variant::from(expected)),
+        "binary round trip did not preserve the Expanded Terrain map"
+    );
+}
