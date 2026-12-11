@@ -36,7 +36,11 @@ To use the converter library without native file-dialog dependencies, disable de
 rbxlx-to-rojo = { git = "https://github.com/PotatoSheesh94/rbxlx-or-rbxl-file-to-rojo", default-features = false }
 ```
 
+## Roblox compatibility
+
 The converter uses `rbx-dom` for Roblox file decoding and the bundled Roblox reflection database (currently Roblox API metadata build 741). Roblox place/model files are processed locally. No Roblox authentication keys, cookies, or Open Cloud API access are required.
+
+**Known format limitation:** the currently pinned published `rbx-dom` 3.0.1 serializers do not yet support `AssetContentMap`, which is used by Expanded Terrain. Upstream support has been implemented but is not part of a published crate release yet. Files that contain this property may fail to decode correctly. The dependency will be updated when upstream publishes a compatible release that can be pinned and tested.
 
 ## License
 
