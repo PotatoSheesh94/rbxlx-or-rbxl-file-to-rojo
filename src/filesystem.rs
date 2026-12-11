@@ -67,7 +67,7 @@ impl InstructionReader for FileSystem {
                 mut partition,
             } => {
                 assert!(
-                    self.project.tree.get(&name).is_none(),
+                    !self.project.tree.contains_key(&name),
                     "Duplicate item added to tree! Instances can't have the same name: {}",
                     name
                 );
@@ -106,7 +106,7 @@ impl InstructionReader for FileSystem {
         let mut file = File::create(self.root.join("default.project.json"))
             .expect("can't create default.project.json");
         file.write_all(
-            &serde_json::to_string_pretty(&self.project)
+            serde_json::to_string_pretty(&self.project)
                 .expect("couldn't serialize project")
                 .as_bytes(),
         )

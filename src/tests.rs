@@ -59,7 +59,7 @@ impl InstructionReader for VirtualFileSystem {
                     .to_string_lossy()
                     .replace("\\", "/");
 
-                let system = if parent == "" {
+                let system = if parent.is_empty() {
                     self
                 } else {
                     match self
@@ -112,7 +112,7 @@ impl InstructionReader for VirtualFileSystem {
 
 #[test]
 fn run_tests() {
-    let _ = env_logger::init();
+    env_logger::init();
     for entry in fs::read_dir("./test-files").expect("couldn't read test-files") {
         let entry = entry.unwrap();
         let path = entry.path();

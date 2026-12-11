@@ -76,7 +76,7 @@ impl<'a> Instruction<'a> {
     pub fn add_to_tree(instance: &Instance, path: PathBuf) -> Self {
         Instruction::AddToTree {
             name: instance.name.clone(),
-            partition: Instruction::partition(&instance, path),
+            partition: Instruction::partition(instance, path),
         }
     }
 
