@@ -7,9 +7,13 @@ A one-time converter that turns Roblox place and model files into [Rojo](https:/
 - `.rbxl` and `.rbxm`: Roblox binary place and model files.
 - `.rbxlx` and `.rbxmx`: Roblox XML place and model files.
 
+## Download
+
+The CI workflow builds binaries for Windows, macOS, and Linux. Open the repository's **Actions** tab, select the latest successful **CI** run, and download the matching `rbxlx-to-rojo-*` artifact.
+
 ## Usage
 
-Download a release build for your operating system, then either launch the application and select a file and output folder, or run it from a terminal:
+Launch the application and select a file and output folder, or run it from a terminal:
 
 ```sh
 rbxlx-to-rojo <input-file> <output-folder>
@@ -19,7 +23,7 @@ Both arguments are optional. If omitted, native file dialogs are shown. The gene
 
 ## Build from source
 
-Requires a current stable Rust toolchain.
+Requires Rust 1.92 or newer. Linux builds use the GTK3 file-dialog backend and require GTK3 development files and `pkg-config` (for example, `libgtk-3-dev` on Ubuntu).
 
 ```sh
 cargo build --release --all-features
@@ -32,7 +36,7 @@ To use the converter library without native file-dialog dependencies, disable de
 rbxlx-to-rojo = { git = "https://github.com/PotatoSheesh94/rbxlx-or-rbxl-file-to-rojo", default-features = false }
 ```
 
-The converter uses the current `rbx-dom` crates for Roblox file decoding and reflection metadata. Roblox place/model files are not Roblox web APIs, so no Roblox authentication keys or cookies are required.
+The converter uses `rbx-dom` for Roblox file decoding and the bundled Roblox reflection database (currently Roblox API metadata build 741). Roblox place/model files are processed locally. No Roblox authentication keys, cookies, or Open Cloud API access are required.
 
 ## License
 
