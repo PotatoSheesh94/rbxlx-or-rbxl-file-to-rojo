@@ -146,8 +146,8 @@ fn run_tests() {
         rbx_binary::to_writer(&mut binary, &tree, &[tree.root_ref()])
             .expect("couldn't encode XML fixture as binary");
 
-        let binary_tree = rbx_binary::from_reader(binary.as_slice())
-            .expect("couldn't decode binary fixture");
+        let binary_tree =
+            rbx_binary::from_reader(binary.as_slice()).expect("couldn't decode binary fixture");
         let mut binary_vfs = VirtualFileSystem::default();
         process_instructions(&binary_tree, &mut binary_vfs);
         assert_eq!(
