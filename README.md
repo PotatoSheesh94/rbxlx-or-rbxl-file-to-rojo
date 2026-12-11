@@ -38,7 +38,7 @@ rbxlx-to-rojo = { git = "https://github.com/PotatoSheesh94/rbxlx-or-rbxl-file-to
 
 ## Roblox compatibility
 
-The converter uses `rbx-dom` for Roblox file decoding and the bundled Roblox reflection database (currently Roblox API metadata build 741). The parser crates are pinned together to upstream revision [`3cc6d4b`](https://github.com/rojo-rbx/rbx-dom/commit/3cc6d4bbd5adf27eb9d508741878248873bff2c7), which adds `AssetContentMap` support for Expanded Terrain in both binary and XML formats. A regression test covers XML decoding and a binary encode/decode round trip of `Terrain.VoxelGridAssetContentMap`.
+The converter uses `rbx-dom` for Roblox file decoding and the bundled Roblox reflection database (currently Roblox API metadata build 741). The parser crates are pinned together to upstream revision [`3cc6d4b`](https://github.com/rojo-rbx/rbx-dom/commit/3cc6d4bbd5adf27eb9d508741878248873bff2c7), which adds `AssetContentMap` support for Expanded Terrain in both binary and XML formats. Inline map entries are preserved; Roblox's XML format has no representation for bundle-only asset references, so those cannot be written to XML. A regression test covers XML decoding and a binary encode/decode round trip of `Terrain.VoxelGridAssetContentMap`.
 
 Roblox place/model files are processed locally. No Roblox authentication keys, cookies, or Open Cloud API access are required.
 
