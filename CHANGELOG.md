@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Pin all related `rbx-dom` crates to one upstream revision with `AssetContentMap` support, including Expanded Terrain binary/XML parsing.
+- Add an Expanded Terrain regression test covering XML decoding and binary round-trip preservation.
 - Reject unsafe generated paths so instance names cannot write files outside the Rojo project directory.
 - Add regression tests for relative-path validation.
 
