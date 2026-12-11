@@ -6,7 +6,7 @@ on:
       - "modernize/**"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: resolve-rbx-dom-lock-${{ github.ref }}
@@ -28,6 +28,15 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Resolve pinned upstream dependency graph
         run: cargo generate-lockfile
+      - name: Commit generated lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Cargo.lock
+          if ! git diff --cached --quiet; then
+            git commit -m "Update Cargo.lock for AssetContentMap support"
+            git push
+          fi
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Check library
