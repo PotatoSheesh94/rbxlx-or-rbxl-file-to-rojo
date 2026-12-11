@@ -1,31 +1,39 @@
-# rbxlx-to-rojo (now supports .rbxl!)
-Tool to convert existing Roblox games into Rojo projects by reading their `rbxl` or `rbxlx` place files.
+# rbxlx-to-rojo
 
-# Using rbxlx-to-rojo
-## Setup
-Before you can use rbxlx-to-rojo, you need the following:
+A one-time converter that turns Roblox place and model files into [Rojo](https://rojo.space/) projects.
 
-- At least Rojo 0.5.0 Alpha 12 or higher to use the tool.
-- A rbxlx place file that at least has scripts
+## Supported input formats
 
-If there aren't any scripts in the rbxlx file, rbxlx-to-rojo will return an error.
+- `.rbxl` and `.rbxm`: Roblox binary place and model files.
+- `.rbxlx` and `.rbxmx`: Roblox XML place and model files.
 
-Download the latest release of rbxlx-to-rojo here: https://github.com/rojo-rbx/rbxlx-to-rojo/releases
-## Porting the game
-Before you can port your game into Rojo projects, you need a place/model file. If you have an existing game that isn't exported:
+## Usage
 
-- Go to studio, click on any place, and then click on File -> Save to file as.
+Download a release build for your operating system, then either launch the application and select a file and output folder, or run it from a terminal:
 
-- Create a folder and name it whatever you want.
-### Steps to port the game:
-1. Double-click on rbxlx-to-rojo on wherever you installed it.
-2. Select the .rbxl file you saved earlier.
-3. Now, select the folder that you just created.
+```sh
+rbxlx-to-rojo <input-file> <output-folder>
+```
 
-If you followed the steps correctly, you should see something that looks like this:
-![](assets/folders.png)
+Both arguments are optional. If omitted, native file dialogs are shown. The generated project is placed in a subfolder named after the input file. A `rbxlx-to-rojo.log` file is written to the selected output folder.
 
-Congratulations, you successfully ported an existing game using rbxlx-to-rojo!
+## Build from source
+
+Requires a current stable Rust toolchain.
+
+```sh
+cargo build --release --all-features
+cargo test --all-features
+```
+
+To use the converter library without native file-dialog dependencies, disable default features:
+
+```toml
+rbxlx-to-rojo = { git = "https://github.com/PotatoSheesh94/rbxlx-or-rbxl-file-to-rojo", default-features = false }
+```
+
+The converter uses the current `rbx-dom` crates for Roblox file decoding and reflection metadata. Roblox place/model files are not Roblox web APIs, so no Roblox authentication keys or cookies are required.
 
 ## License
-rbxlx-to-rojo is available under The Mozilla Public License, Version 2. Details are available in [LICENSE.md](LICENSE.md).
+
+MPL-2.0. See [LICENSE.md](LICENSE.md).
