@@ -139,6 +139,23 @@ fn run_tests() {
             Instant::now().duration_since(time).as_millis()
         );
 
+        // Exercise the binary decoder with the same real-world models used by
+        // the XML regression suite. This catches format-specific differences
+        // without maintaining duplicate binary fixtures.
+        let mut binary = Vec::new();
+        rbx_binary::to_writer(&mut binary, &tree, &[tree.root_ref()])
+            .expect("couldn't encode XML fixture as binary");
+
+        let binary_tree = rbx_binary::from_reader(binary.as_slice())
+            .expect("couldn't decode binary fixture");
+        let mut binary_vfs = VirtualFileSystem::default();
+        process_instructions(&binary_tree, &mut binary_vfs);
+        assert_eq!(
+            vfs, binary_vfs,
+            "binary and XML conversion output differed for {:?}",
+            path
+        );
+
         let mut expected_path = path.clone();
         expected_path.push("output.json");
         assert!(vfs.finished, "finish_instructions was not called");
