@@ -128,7 +128,7 @@ fn routine() -> Result<(), Problem> {
         .filter(|name| !name.is_empty())
         .unwrap_or_else(|| std::ffi::OsStr::new("RojoProject"));
     let project_root = output_root.join(project_name);
-    let mut filesystem = FileSystem::from_root(project_root.clone().into());
+    let mut filesystem = FileSystem::from_root(project_root.clone());
 
     let log_path = output_root.join("rbxlx-to-rojo.log");
     let log =
