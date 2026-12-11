@@ -2,7 +2,7 @@ use log::info;
 use rbxlx_to_rojo::{filesystem::FileSystem, process_instructions};
 use std::{
     fmt,
-    fs::{self, File},
+    fs::File,
     io::{self, BufReader, Write},
     path::{Path, PathBuf},
     sync::{Arc, RwLock},
@@ -20,11 +20,18 @@ enum Problem {
 impl fmt::Display for Problem {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::BinaryDecodeError(error) => write!(formatter, "Could not decode Roblox binary file: {error}"),
-            Self::InvalidFile => write!(formatter, "Unsupported extension. Expected .rbxl, .rbxm, .rbxlx, or .rbxmx."),
+            Self::BinaryDecodeError(error) => {
+                write!(formatter, "Could not decode Roblox binary file: {error}")
+            }
+            Self::InvalidFile => write!(
+                formatter,
+                "Unsupported extension. Expected .rbxl, .rbxm, .rbxlx, or .rbxmx."
+            ),
             Self::IoError(action, error) => write!(formatter, "Could not {action}: {error}"),
             Self::DialogCancelled => write!(formatter, "No file or output folder was selected."),
-            Self::XmlDecodeError(error) => write!(formatter, "Could not decode Roblox XML file: {error}"),
+            Self::XmlDecodeError(error) => {
+                write!(formatter, "Could not decode Roblox XML file: {error}")
+            }
         }
     }
 }
@@ -102,14 +109,18 @@ fn routine() -> Result<(), Problem> {
         .ok_or(Problem::InvalidFile)?;
 
     info!("Opening {}", file_path.display());
-    let file = File::open(&file_path)
-        .map_err(|error| Problem::IoError("open the input file", error))?;
+    let file =
+        File::open(&file_path).map_err(|error| Problem::IoError("open the input file", error))?;
     let reader = BufReader::new(file);
     info!("Decoding place/model file...");
 
     let tree = match extension.as_str() {
-        "rbxlx" | "rbxmx" => rbx_xml::from_reader_default(reader).map_err(Problem::XmlDecodeError)?,
-        "rbxl" | "rbxm" => rbx_binary::from_reader_default(reader).map_err(Problem::BinaryDecodeError)?,
+        "rbxlx" | "rbxmx" => {
+            rbx_xml::from_reader_default(reader).map_err(Problem::XmlDecodeError)?
+        }
+        "rbxl" | "rbxm" => {
+            rbx_binary::from_reader_default(reader).map_err(Problem::BinaryDecodeError)?
+        }
         _ => return Err(Problem::InvalidFile),
     };
 
@@ -122,11 +133,12 @@ fn routine() -> Result<(), Problem> {
     let mut filesystem = FileSystem::from_root(project_root.clone().into());
 
     let log_path = output_root.join("rbxlx-to-rojo.log");
-    let log = File::create(&log_path)
-        .map_err(|error| Problem::IoError("create the log file", error))?;
+    let log =
+        File::create(&log_path).map_err(|error| Problem::IoError("create the log file", error))?;
     *log_file
         .write()
-        .map_err(|_| Problem::IoError("lock the log file", io::Error::other("lock poisoned")))? = Some(log);
+        .map_err(|_| Problem::IoError("lock the log file", io::Error::other("lock poisoned")))? =
+        Some(log);
 
     info!("Converting Roblox instances into a Rojo project...");
     process_instructions(&tree, &mut filesystem);
