@@ -143,7 +143,7 @@ fn run_tests() {
         // the XML regression suite. This catches format-specific differences
         // without maintaining duplicate binary fixtures.
         let mut binary = Vec::new();
-        rbx_binary::to_writer(&mut binary, &tree, &[tree.root_ref()])
+        rbx_binary::to_writer(&mut binary, &tree, tree.root().children())
             .expect("couldn't encode XML fixture as binary");
 
         let binary_tree =
