@@ -198,8 +198,8 @@ fn asset_content_map_survives_xml_and_binary_round_trip() {
         </Item>
     </roblox>"#;
 
-    let xml_tree = rbx_xml::from_str_default(source)
-        .expect("couldn't decode Expanded Terrain XML fixture");
+    let xml_tree =
+        rbx_xml::from_str_default(source).expect("couldn't decode Expanded Terrain XML fixture");
     let terrain_ref = xml_tree.root().children()[0];
     let terrain = xml_tree
         .get_by_ref(terrain_ref)
