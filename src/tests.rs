@@ -211,7 +211,11 @@ fn asset_content_map_survives_xml_and_binary_round_trip() {
         vec![0x55, 0x58, 0x46, 0x47, 0x00, 0x01].into(),
     );
     assert_eq!(
-        terrain.properties.iter().find(|(key, _)| key.as_str() == "VoxelGridAssetContentMap").map(|(_, value)| value),
+        terrain
+            .properties
+            .iter()
+            .find(|(key, _)| key.as_str() == "VoxelGridAssetContentMap")
+            .map(|(_, value)| value),
         Some(&Variant::from(expected.clone())),
         "XML decoder did not preserve the Expanded Terrain map"
     );
