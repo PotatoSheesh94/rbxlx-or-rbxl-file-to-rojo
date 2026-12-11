@@ -92,14 +92,22 @@ impl InstructionReader for FileSystem {
 
                 if let Some(path) = partition.path {
                     let path = PathBuf::from(SRC).join(path);
-                    assert!(is_safe_relative_path(&path), "Unsafe Rojo tree path: {:?}", path);
+                    assert!(
+                        is_safe_relative_path(&path),
+                        "Unsafe Rojo tree path: {:?}",
+                        path
+                    );
                     partition.path = Some(path);
                 }
 
                 for child in partition.children.values_mut() {
                     if let Some(path) = &child.path {
                         let path = PathBuf::from(SRC).join(path);
-                        assert!(is_safe_relative_path(&path), "Unsafe Rojo child path: {:?}", path);
+                        assert!(
+                            is_safe_relative_path(&path),
+                            "Unsafe Rojo child path: {:?}",
+                            path
+                        );
                         child.path = Some(path);
                     }
                 }
@@ -144,13 +152,17 @@ mod path_safety_tests {
 
     #[test]
     fn accepts_normal_nested_paths() {
-        assert!(is_safe_relative_path(Path::new("Workspace/Folder/Script.lua")));
+        assert!(is_safe_relative_path(Path::new(
+            "Workspace/Folder/Script.lua"
+        )));
     }
 
     #[test]
     fn rejects_parent_directory_traversal() {
         assert!(!is_safe_relative_path(Path::new("../outside.txt")));
-        assert!(!is_safe_relative_path(Path::new("Workspace/../../outside.txt")));
+        assert!(!is_safe_relative_path(Path::new(
+            "Workspace/../../outside.txt"
+        )));
     }
 
     #[test]
