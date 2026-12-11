@@ -193,7 +193,7 @@ fn asset_content_map_survives_xml_and_binary_round_trip() {
         <Item class="Terrain" referent="RBX0">
             <Properties>
                 <string name="Name">Terrain</string>
-                <AssetContentMap name="VoxelGridAssetContentMap">[{"key":"L3;0,0,0;N4","data":"VlhGRwAB"}]</AssetContentMap>
+                <AssetContentMap name="VoxelGridAssetContentMap">[{"key":"L3;0,0,0;N4","data":"VVhGRwAB"}]</AssetContentMap>
             </Properties>
         </Item>
     </roblox>"#;
