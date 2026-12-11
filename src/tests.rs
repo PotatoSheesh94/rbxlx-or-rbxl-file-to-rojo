@@ -228,7 +228,11 @@ fn asset_content_map_survives_xml_and_binary_round_trip() {
         .expect("binary Expanded Terrain instance was missing");
 
     assert_eq!(
-        binary_terrain.properties.iter().find(|(key, _)| key.as_str() == "VoxelGridAssetContentMap").map(|(_, value)| value),
+        binary_terrain
+            .properties
+            .iter()
+            .find(|(key, _)| key.as_str() == "VoxelGridAssetContentMap")
+            .map(|(_, value)| value),
         Some(&Variant::from(expected)),
         "binary round trip did not preserve the Expanded Terrain map"
     );
