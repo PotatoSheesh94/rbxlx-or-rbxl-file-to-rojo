@@ -237,7 +237,7 @@ fn asset_content_map_survives_xml_and_binary_round_trip() {
             .iter()
             .find(|(key, _)| key.as_str() == "VoxelGridAssetContentMap")
             .map(|(_, value)| value),
-        Some(&Variant::from(expected)),
+        Some(&Variant::from(expected.clone())),
         "binary round trip did not preserve the Expanded Terrain map"
     );
 
