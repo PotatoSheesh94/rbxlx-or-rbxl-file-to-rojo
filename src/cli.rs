@@ -119,7 +119,7 @@ fn routine() -> Result<(), Problem> {
             rbx_xml::from_reader_default(reader).map_err(Problem::XmlDecodeError)?
         }
         "rbxl" | "rbxm" => {
-            rbx_binary::from_reader_default(reader).map_err(Problem::BinaryDecodeError)?
+            rbx_binary::from_reader(reader).map_err(Problem::BinaryDecodeError)?
         }
         _ => return Err(Problem::InvalidFile),
     };
