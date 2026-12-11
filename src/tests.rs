@@ -240,4 +240,27 @@ fn asset_content_map_survives_xml_and_binary_round_trip() {
         Some(&Variant::from(expected)),
         "binary round trip did not preserve the Expanded Terrain map"
     );
+
+    // The converter emits XML model files, so verify that serializing the
+    // decoded binary tree also retains the inline Expanded Terrain data.
+    let mut output_xml = Vec::new();
+    rbx_xml::to_writer_default(&mut output_xml, &binary_tree, binary_tree.root().children())
+        .expect("couldn't encode Expanded Terrain fixture as XML");
+
+    let output_tree = rbx_xml::from_reader_default(output_xml.as_slice())
+        .expect("couldn't decode the generated Expanded Terrain XML");
+    let output_terrain_ref = output_tree.root().children()[0];
+    let output_terrain = output_tree
+        .get_by_ref(output_terrain_ref)
+        .expect("generated XML Expanded Terrain instance was missing");
+
+    assert_eq!(
+        output_terrain
+            .properties
+            .iter()
+            .find(|(key, _)| key.as_str() == "VoxelGridAssetContentMap")
+            .map(|(_, value)| value),
+        Some(&Variant::from(expected.clone())),
+        "XML serialization did not preserve the Expanded Terrain map"
+    );
 }
