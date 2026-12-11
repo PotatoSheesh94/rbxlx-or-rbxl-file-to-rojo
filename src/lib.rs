@@ -71,7 +71,11 @@ fn repr_instance<'a>(
                 _ => unreachable!(),
             };
 
-            let source = match child.properties.get(&Ustr::from("Source")).expect("no Source") {
+            let source = match child
+                .properties
+                .get(&Ustr::from("Source"))
+                .expect("no Source")
+            {
                 Variant::String(value) => value,
                 _ => unreachable!(),
             }
@@ -174,9 +178,7 @@ fn repr_instance<'a>(
             {
                 Some(reflected) => {
                     let treat_as_service = RESPECTED_SERVICES.contains(other_class);
-                    let is_service = reflected
-                        .tags
-                        .contains(&rbx_reflection::ClassTag::Service);
+                    let is_service = reflected.tags.contains(&rbx_reflection::ClassTag::Service);
                     // Don't represent services not in respected-services.
                     if is_service && !treat_as_service {
                         return None;
