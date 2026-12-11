@@ -1,7 +1,7 @@
 use log::debug;
 use rbx_dom_weak::{
     types::{Ref, Variant},
-    Instance, WeakDom,
+    Instance, Ustr, WeakDom,
 };
 use std::{
     borrow::Cow,
@@ -71,7 +71,7 @@ fn repr_instance<'a>(
                 _ => unreachable!(),
             };
 
-            let source = match child.properties.get("Source").expect("no Source") {
+            let source = match child.properties.get(&Ustr::from("Source")).expect("no Source") {
                 Variant::String(value) => value,
                 _ => unreachable!(),
             }
