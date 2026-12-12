@@ -9,7 +9,7 @@ A one-time converter that turns Roblox place and model files into [Rojo](https:/
 
 ## Download
 
-The CI workflow builds binaries for Windows, macOS, and Linux. Open the repository's **Actions** tab, select the latest successful **CI** run, and download the matching `rbxlx-to-rojo-*` artifact.
+The CI workflow builds binaries for Windows, macOS, and Linux. Open the repository's **Actions** tab, select the latest successful **CI** run, and download the matching `rbxlx-to-rojo-*` artifact. GitHub provides each artifact as a ZIP archive.
 
 ## Usage
 
@@ -41,6 +41,10 @@ rbxlx-to-rojo = { git = "https://github.com/PotatoSheesh94/rbxlx-or-rbxl-file-to
 The converter uses `rbx-dom` for Roblox file decoding and the bundled Roblox reflection database (currently Roblox API metadata build 741). The parser crates are pinned together to upstream revision [`3cc6d4b`](https://github.com/rojo-rbx/rbx-dom/commit/3cc6d4bbd5adf27eb9d508741878248873bff2c7), which adds `AssetContentMap` support for Expanded Terrain in both binary and XML formats. Inline map entries are preserved; Roblox's XML format has no representation for bundle-only asset references, so those cannot be written to XML. A regression test covers XML decoding and a binary encode/decode round trip of `Terrain.VoxelGridAssetContentMap`.
 
 Roblox place/model files are processed locally. No Roblox authentication keys, cookies, or Open Cloud API access are required.
+
+### Security note
+
+Only convert Roblox files from sources you trust. The pinned upstream `rbx-dom` versions used for binary parsing (`rbx_binary 3.0.1`) and attribute decoding (`rbx_types 3.1.0`) have unresolved upstream reports describing potentially excessive memory allocation when parsing specially crafted input ([binary parser report #670](https://github.com/rojo-rbx/rbx-dom/issues/670), [attribute parser report #671](https://github.com/rojo-rbx/rbx-dom/issues/671)). These reports are not a security advisory, and this project has not independently reproduced them. Until the upstream maintainers resolve or clarify them, do not treat this converter as safe for untrusted Roblox files.
 
 ## License
 
