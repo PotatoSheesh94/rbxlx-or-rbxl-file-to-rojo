@@ -294,7 +294,7 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
             // A model file can have a Folder directly under its DataModel root,
             // rather than under a Roblox service. Such folders still need an
             // explicit Rojo tree entry or their exported scripts are orphaned.
-            if instance.referent() == self.tree.root_ref() && child.class == "Folder" {
+            if self.path.as_os_str().is_empty() && child.class == "Folder" {
                 instructions_to_create_base.insert(
                     0,
                     Instruction::AddToTree {
