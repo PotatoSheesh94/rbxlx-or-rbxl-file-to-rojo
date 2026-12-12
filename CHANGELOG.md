@@ -8,6 +8,7 @@
 - Add regression tests for relative-path validation.
 - Ensure top-level folders in exported Roblox models are included in the Rojo project tree, with regression fixtures for nested script hierarchies.
 - Make Linux GTK dependency installation resilient to unavailable optional Microsoft package mirrors.
+- Document unresolved upstream reports of potentially excessive memory allocation in binary and attribute parsing, and advise against converting untrusted files until they are resolved or clarified.
 
 ## 1.1.0
 
