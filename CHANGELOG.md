@@ -6,6 +6,8 @@
 - Add an Expanded Terrain regression test covering XML decoding and binary round-trip preservation.
 - Reject unsafe generated paths so instance names cannot write files outside the Rojo project directory.
 - Add regression tests for relative-path validation.
+- Ensure top-level folders in exported Roblox models are included in the Rojo project tree, with regression fixtures for nested script hierarchies.
+- Make Linux GTK dependency installation resilient to unavailable optional Microsoft package mirrors.
 
 ## 1.1.0
 
