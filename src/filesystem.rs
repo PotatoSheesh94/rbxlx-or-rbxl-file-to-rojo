@@ -1,5 +1,5 @@
 use crate::structures::*;
-use serde::{ser::SerializeMap, Serialize, Serializer};
+use serde::{Serialize, Serializer, ser::SerializeMap};
 use std::{
     collections::BTreeMap,
     fs::{self, File},
