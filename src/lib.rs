@@ -245,7 +245,7 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
         for child_id in instance.children() {
             let child = self.tree.get_by_ref(*child_id).expect("got fake child id?");
 
-            let (instructions_to_create_base, path) = if child.class == "StarterPlayer" {
+            let (mut instructions_to_create_base, path) = if child.class == "StarterPlayer" {
                 // We can't respect StarterPlayer as a service, because then Rojo
                 // tries to delete StarterPlayerScripts and whatnot, which is not valid.
                 let folder_path: Cow<'a, Path> = Cow::Owned(self.path.join(&child.name));
@@ -290,6 +290,19 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
                     None => continue,
                 }
             };
+
+            // A model file can have a Folder directly under its DataModel root,
+            // rather than under a Roblox service. Such folders still need an
+            // explicit Rojo tree entry or their exported scripts are orphaned.
+            if instance.class == "DataModel" && child.class == "Folder" {
+                instructions_to_create_base.insert(
+                    0,
+                    Instruction::AddToTree {
+                        name: child.name.clone(),
+                        partition: Instruction::partition(child, path.to_path_buf()),
+                    },
+                );
+            }
 
             self.instruction_reader
                 .read_instructions(instructions_to_create_base);
