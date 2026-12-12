@@ -164,6 +164,8 @@ fn run_tests() {
             assert_eq!(
                 serde_json::from_str::<VirtualFileSystem>(&expected).unwrap(),
                 vfs,
+                "fixture mismatch for {:?}",
+                path,
             );
         } else {
             let output = serde_json::to_string_pretty(&vfs).unwrap();
