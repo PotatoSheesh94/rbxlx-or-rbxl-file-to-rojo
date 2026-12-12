@@ -49,19 +49,19 @@ impl log::Log for WrappedLogger {
     fn log(&self, record: &log::Record<'_>) {
         if self.enabled(record.metadata()) {
             self.logger.log(record);
-            if let Ok(mut slot) = self.log_file.write() {
-                if let Some(file) = slot.as_mut() {
-                    let _ = writeln!(file, "{}", record.args());
-                }
+            if let Ok(mut slot) = self.log_file.write()
+                && let Some(file) = slot.as_mut()
+            {
+                let _ = writeln!(file, "{}", record.args());
             }
         }
     }
 
     fn flush(&self) {
-        if let Ok(mut slot) = self.log_file.write() {
-            if let Some(file) = slot.as_mut() {
-                let _ = file.flush();
-            }
+        if let Ok(mut slot) = self.log_file.write()
+            && let Some(file) = slot.as_mut()
+        {
+            let _ = file.flush();
         }
     }
 }
