@@ -32,10 +32,10 @@
   },
   "tree": {
     "Folder": {
-      "class_name": "Folder",
+      "$className": "Folder",
       "children": {},
-      "ignore_unknown_instances": true,
-      "path": "Folder"
+      "$ignoreUnknownInstances": true,
+      "$path": "Folder"
     }
   }
 }
