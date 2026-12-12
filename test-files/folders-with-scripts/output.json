@@ -33,7 +33,6 @@
   "tree": {
     "Folder": {
       "$className": "Folder",
-      "children": {},
       "$ignoreUnknownInstances": true,
       "$path": "Folder"
     }
