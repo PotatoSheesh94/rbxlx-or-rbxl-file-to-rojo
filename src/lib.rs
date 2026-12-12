@@ -1,7 +1,7 @@
 use log::debug;
 use rbx_dom_weak::{
+    Instance, Ustr, WeakDom,
     types::{Ref, Variant},
-    Instance, WeakDom,
 };
 use std::{
     borrow::Cow,
@@ -71,7 +71,11 @@ fn repr_instance<'a>(
                 _ => unreachable!(),
             };
 
-            let source = match child.properties.get("Source").expect("no Source") {
+            let source = match child
+                .properties
+                .get(&Ustr::from("Source"))
+                .expect("no Source")
+            {
                 Variant::String(value) => value,
                 _ => unreachable!(),
             }
@@ -168,16 +172,20 @@ fn repr_instance<'a>(
 
         other_class => {
             // When all else fails, we can make a meta folder if there's scripts in it
-            match rbx_reflection::get_class_descriptor(other_class) {
+            match rbx_reflection_database::get_bundled()
+                .classes
+                .get(other_class)
+            {
                 Some(reflected) => {
                     let treat_as_service = RESPECTED_SERVICES.contains(other_class);
-                    // Don't represent services not in respected-services
-                    if reflected.is_service() && !treat_as_service {
+                    let is_service = reflected.tags.contains(&rbx_reflection::ClassTag::Service);
+                    // Don't represent services not in respected-services.
+                    if is_service && !treat_as_service {
                         return None;
                     }
 
                     if treat_as_service {
-                        // Don't represent empty services
+                        // Don't represent empty services.
                         if child.children().is_empty() {
                             return None;
                         }
@@ -187,14 +195,12 @@ fn repr_instance<'a>(
 
                         if !NON_TREE_SERVICES.contains(other_class) {
                             instructions
-                                .push(Instruction::add_to_tree(&child, new_base.to_path_buf()));
+                                .push(Instruction::add_to_tree(child, new_base.to_path_buf()));
                         }
 
-                        if !child.children().is_empty() {
-                            instructions.push(Instruction::CreateFolder {
-                                folder: new_base.clone(),
-                            });
-                        }
+                        instructions.push(Instruction::CreateFolder {
+                            folder: new_base.clone(),
+                        });
 
                         return Some((instructions, new_base));
                     }
@@ -208,7 +214,7 @@ fn repr_instance<'a>(
             // If there are scripts, we'll need to make a .meta.json folder
             let folder_path: Cow<'a, Path> = Cow::Owned(base.join(&child.name));
             let meta = MetaFile {
-                class_name: Some(child.class.clone()),
+                class_name: Some(child.class.to_string()),
                 // properties: properties.into_iter().collect(),
                 ignore_unknown_instances: true,
             };
@@ -239,7 +245,7 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
         for child_id in instance.children() {
             let child = self.tree.get_by_ref(*child_id).expect("got fake child id?");
 
-            let (instructions_to_create_base, path) = if child.class == "StarterPlayer" {
+            let (mut instructions_to_create_base, path) = if child.class == "StarterPlayer" {
                 // We can't respect StarterPlayer as a service, because then Rojo
                 // tries to delete StarterPlayerScripts and whatnot, which is not valid.
                 let folder_path: Cow<'a, Path> = Cow::Owned(self.path.join(&child.name));
@@ -253,7 +259,7 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
                     instructions.push(Instruction::AddToTree {
                         name: child.name.clone(),
                         partition: TreePartition {
-                            class_name: child.class.clone(),
+                            class_name: child.class.to_string(),
                             children: child
                                 .children()
                                 .iter()
@@ -263,7 +269,7 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
                                     (
                                         child.name.clone(),
                                         Instruction::partition(
-                                            &child,
+                                            child,
                                             folder_path.join(&child.name),
                                         ),
                                     )
@@ -277,13 +283,26 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
 
                 (instructions, folder_path)
             } else {
-                match repr_instance(&self.path, child, has_scripts) {
+                match repr_instance(self.path, child, has_scripts) {
                     Some((instructions_to_create_base, path)) => {
                         (instructions_to_create_base, path)
                     }
                     None => continue,
                 }
             };
+
+            // A model file can have a Folder directly under its DataModel root,
+            // rather than under a Roblox service. Such folders still need an
+            // explicit Rojo tree entry or their exported scripts are orphaned.
+            if self.path.as_os_str().is_empty() && child.class == "Folder" {
+                instructions_to_create_base.insert(
+                    0,
+                    Instruction::AddToTree {
+                        name: child.name.clone(),
+                        partition: Instruction::partition(child, path.to_path_buf()),
+                    },
+                );
+            }
 
             self.instruction_reader
                 .read_instructions(instructions_to_create_base);
@@ -337,7 +356,7 @@ pub fn process_instructions(tree: &WeakDom, instruction_reader: &mut dyn Instruc
         path: &path,
         tree,
     }
-    .visit_instructions(&root_instance, &has_scripts);
+    .visit_instructions(root_instance, &has_scripts);
 
     instruction_reader.finish_instructions();
 }

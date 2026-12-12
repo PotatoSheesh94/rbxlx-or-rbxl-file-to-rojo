@@ -59,7 +59,7 @@ impl InstructionReader for VirtualFileSystem {
                     .to_string_lossy()
                     .replace("\\", "/");
 
-                let system = if parent == "" {
+                let system = if parent.is_empty() {
                     self
                 } else {
                     match self
@@ -82,8 +82,14 @@ impl InstructionReader for VirtualFileSystem {
                             let tree = rbx_xml::from_str_default(&contents_string)
                                 .expect("couldn't decode encoded xml");
                             let child_id = tree.root().children()[0];
-                            let child_instance = tree.get_by_ref(child_id).unwrap().clone();
-                            VirtualFileContents::Instance(child_instance.properties.to_owned())
+                            let child_instance = tree.get_by_ref(child_id).unwrap();
+                            VirtualFileContents::Instance(
+                                child_instance
+                                    .properties
+                                    .iter()
+                                    .map(|(key, value)| (key.to_string(), value.clone()))
+                                    .collect(),
+                            )
                         } else {
                             VirtualFileContents::Bytes(contents_string)
                         },
@@ -106,7 +112,7 @@ impl InstructionReader for VirtualFileSystem {
 
 #[test]
 fn run_tests() {
-    let _ = env_logger::init();
+    env_logger::init();
     for entry in fs::read_dir("./test-files").expect("couldn't read test-files") {
         let entry = entry.unwrap();
         let path = entry.path();
@@ -133,6 +139,23 @@ fn run_tests() {
             Instant::now().duration_since(time).as_millis()
         );
 
+        // Exercise the binary decoder with the same real-world models used by
+        // the XML regression suite. This catches format-specific differences
+        // without maintaining duplicate binary fixtures.
+        let mut binary = Vec::new();
+        rbx_binary::to_writer(&mut binary, &tree, tree.root().children())
+            .expect("couldn't encode XML fixture as binary");
+
+        let binary_tree =
+            rbx_binary::from_reader(binary.as_slice()).expect("couldn't decode binary fixture");
+        let mut binary_vfs = VirtualFileSystem::default();
+        process_instructions(&binary_tree, &mut binary_vfs);
+        assert_eq!(
+            vfs, binary_vfs,
+            "binary and XML conversion output differed for {:?}",
+            path
+        );
+
         let mut expected_path = path.clone();
         expected_path.push("output.json");
         assert!(vfs.finished, "finish_instructions was not called");
@@ -141,6 +164,8 @@ fn run_tests() {
             assert_eq!(
                 serde_json::from_str::<VirtualFileSystem>(&expected).unwrap(),
                 vfs,
+                "fixture mismatch for {:?}",
+                path,
             );
         } else {
             let output = serde_json::to_string_pretty(&vfs).unwrap();
@@ -160,4 +185,84 @@ fn run_tests() {
         let mut filesystem = FileSystem::from_root(filesystem_path);
         process_instructions(&tree, &mut filesystem);
     }
+}
+
+#[test]
+fn asset_content_map_survives_xml_and_binary_round_trip() {
+    use rbx_dom_weak::types::AssetContentMap;
+
+    let source = r#"<roblox version="4">
+        <Item class="Terrain" referent="RBX0">
+            <Properties>
+                <string name="Name">Terrain</string>
+                <AssetContentMap name="VoxelGridAssetContentMap">[{"key":"L3;0,0,0;N4","data":"VVhGRwAB"}]</AssetContentMap>
+            </Properties>
+        </Item>
+    </roblox>"#;
+
+    let xml_tree =
+        rbx_xml::from_str_default(source).expect("couldn't decode Expanded Terrain XML fixture");
+    let terrain_ref = xml_tree.root().children()[0];
+    let terrain = xml_tree
+        .get_by_ref(terrain_ref)
+        .expect("Expanded Terrain instance was missing");
+
+    let mut expected = AssetContentMap::new();
+    expected.insert(
+        "L3;0,0,0;N4".to_owned(),
+        vec![0x55, 0x58, 0x46, 0x47, 0x00, 0x01].into(),
+    );
+    assert_eq!(
+        terrain
+            .properties
+            .iter()
+            .find(|(key, _)| key.as_str() == "VoxelGridAssetContentMap")
+            .map(|(_, value)| value),
+        Some(&Variant::from(expected.clone())),
+        "XML decoder did not preserve the Expanded Terrain map"
+    );
+
+    let mut binary = Vec::new();
+    rbx_binary::to_writer(&mut binary, &xml_tree, xml_tree.root().children())
+        .expect("couldn't encode Expanded Terrain fixture as binary");
+
+    let binary_tree = rbx_binary::from_reader(binary.as_slice())
+        .expect("couldn't decode Expanded Terrain binary fixture");
+    let binary_terrain_ref = binary_tree.root().children()[0];
+    let binary_terrain = binary_tree
+        .get_by_ref(binary_terrain_ref)
+        .expect("binary Expanded Terrain instance was missing");
+
+    assert_eq!(
+        binary_terrain
+            .properties
+            .iter()
+            .find(|(key, _)| key.as_str() == "VoxelGridAssetContentMap")
+            .map(|(_, value)| value),
+        Some(&Variant::from(expected.clone())),
+        "binary round trip did not preserve the Expanded Terrain map"
+    );
+
+    // The converter emits XML model files, so verify that serializing the
+    // decoded binary tree also retains the inline Expanded Terrain data.
+    let mut output_xml = Vec::new();
+    rbx_xml::to_writer_default(&mut output_xml, &binary_tree, binary_tree.root().children())
+        .expect("couldn't encode Expanded Terrain fixture as XML");
+
+    let output_tree = rbx_xml::from_reader_default(output_xml.as_slice())
+        .expect("couldn't decode the generated Expanded Terrain XML");
+    let output_terrain_ref = output_tree.root().children()[0];
+    let output_terrain = output_tree
+        .get_by_ref(output_terrain_ref)
+        .expect("generated XML Expanded Terrain instance was missing");
+
+    assert_eq!(
+        output_terrain
+            .properties
+            .iter()
+            .find(|(key, _)| key.as_str() == "VoxelGridAssetContentMap")
+            .map(|(_, value)| value),
+        Some(&Variant::from(expected.clone())),
+        "XML serialization did not preserve the Expanded Terrain map"
+    );
 }

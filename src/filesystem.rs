@@ -1,13 +1,31 @@
 use crate::structures::*;
-use serde::{ser::SerializeMap, Serialize, Serializer};
+use serde::{Serialize, Serializer, ser::SerializeMap};
 use std::{
     collections::BTreeMap,
     fs::{self, File},
     io::Write,
-    path::PathBuf,
+    path::{Component, Path, PathBuf},
 };
 
 const SRC: &str = "src";
+
+/// Accept only normal relative path components from untrusted instance names.
+/// This prevents a malformed Roblox hierarchy from writing outside the project.
+fn is_safe_relative_path(path: &Path) -> bool {
+    !path.as_os_str().is_empty()
+        && path
+            .components()
+            .all(|component| matches!(component, Component::Normal(_)))
+}
+
+fn safe_output_path(root: &Path, relative: &Path) -> PathBuf {
+    assert!(
+        is_safe_relative_path(relative),
+        "Refusing to write outside the generated project: {:?}",
+        relative
+    );
+    root.join(relative)
+}
 
 fn serialize_project_tree<S: Serializer>(
     tree: &BTreeMap<String, TreePartition>,
@@ -49,7 +67,7 @@ impl FileSystem {
         let source = root.join(SRC);
         let project = Project::new();
 
-        fs::create_dir(&source).ok(); // It'll error later if it matters
+        fs::create_dir_all(&source).expect("could not create project source directory");
 
         Self {
             project,
@@ -67,18 +85,30 @@ impl InstructionReader for FileSystem {
                 mut partition,
             } => {
                 assert!(
-                    self.project.tree.get(&name).is_none(),
+                    !self.project.tree.contains_key(&name),
                     "Duplicate item added to tree! Instances can't have the same name: {}",
                     name
                 );
 
                 if let Some(path) = partition.path {
-                    partition.path = Some(PathBuf::from(SRC).join(path));
+                    let path = PathBuf::from(SRC).join(path);
+                    assert!(
+                        is_safe_relative_path(&path),
+                        "Unsafe Rojo tree path: {:?}",
+                        path
+                    );
+                    partition.path = Some(path);
                 }
 
-                for mut child in partition.children.values_mut() {
+                for child in partition.children.values_mut() {
                     if let Some(path) = &child.path {
-                        child.path = Some(PathBuf::from(SRC).join(path));
+                        let path = PathBuf::from(SRC).join(path);
+                        assert!(
+                            is_safe_relative_path(&path),
+                            "Unsafe Rojo child path: {:?}",
+                            path
+                        );
+                        child.path = Some(path);
                     }
                 }
 
@@ -86,7 +116,8 @@ impl InstructionReader for FileSystem {
             }
 
             Instruction::CreateFile { filename, contents } => {
-                let mut file = File::create(self.source.join(&filename)).unwrap_or_else(|error| {
+                let output_path = safe_output_path(&self.source, &filename);
+                let mut file = File::create(&output_path).unwrap_or_else(|error| {
                     panic!("can't create file {:?}: {:?}", filename, error)
                 });
                 file.write_all(&contents).unwrap_or_else(|error| {
@@ -95,7 +126,8 @@ impl InstructionReader for FileSystem {
             }
 
             Instruction::CreateFolder { folder } => {
-                fs::create_dir_all(self.source.join(&folder)).unwrap_or_else(|error| {
+                let output_path = safe_output_path(&self.source, &folder);
+                fs::create_dir_all(&output_path).unwrap_or_else(|error| {
                     panic!("can't write to folder {:?}: {:?}", folder, error)
                 });
             }
@@ -106,10 +138,36 @@ impl InstructionReader for FileSystem {
         let mut file = File::create(self.root.join("default.project.json"))
             .expect("can't create default.project.json");
         file.write_all(
-            &serde_json::to_string_pretty(&self.project)
+            serde_json::to_string_pretty(&self.project)
                 .expect("couldn't serialize project")
                 .as_bytes(),
         )
         .expect("can't write project");
+    }
+}
+
+#[cfg(test)]
+mod path_safety_tests {
+    use super::*;
+
+    #[test]
+    fn accepts_normal_nested_paths() {
+        assert!(is_safe_relative_path(Path::new(
+            "Workspace/Folder/Script.lua"
+        )));
+    }
+
+    #[test]
+    fn rejects_parent_directory_traversal() {
+        assert!(!is_safe_relative_path(Path::new("../outside.txt")));
+        assert!(!is_safe_relative_path(Path::new(
+            "Workspace/../../outside.txt"
+        )));
+    }
+
+    #[test]
+    fn rejects_absolute_and_empty_paths() {
+        assert!(!is_safe_relative_path(Path::new("/outside.txt")));
+        assert!(!is_safe_relative_path(Path::new("")));
     }
 }

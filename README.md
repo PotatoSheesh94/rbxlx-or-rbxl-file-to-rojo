@@ -1,31 +1,51 @@
-# rbxlx-to-rojo (now supports .rbxl!)
-Tool to convert existing Roblox games into Rojo projects by reading their `rbxl` or `rbxlx` place files.
+# rbxlx-to-rojo
 
-# Using rbxlx-to-rojo
-## Setup
-Before you can use rbxlx-to-rojo, you need the following:
+A one-time converter that turns Roblox place and model files into [Rojo](https://rojo.space/) projects.
 
-- At least Rojo 0.5.0 Alpha 12 or higher to use the tool.
-- A rbxlx place file that at least has scripts
+## Supported input formats
 
-If there aren't any scripts in the rbxlx file, rbxlx-to-rojo will return an error.
+- `.rbxl` and `.rbxm`: Roblox binary place and model files.
+- `.rbxlx` and `.rbxmx`: Roblox XML place and model files.
 
-Download the latest release of rbxlx-to-rojo here: https://github.com/rojo-rbx/rbxlx-to-rojo/releases
-## Porting the game
-Before you can port your game into Rojo projects, you need a place/model file. If you have an existing game that isn't exported:
+## Download
 
-- Go to studio, click on any place, and then click on File -> Save to file as.
+The CI workflow builds binaries for Windows, macOS, and Linux. Open the repository's **Actions** tab, select the latest successful **CI** run, and download the matching `rbxlx-to-rojo-*` artifact. GitHub provides each artifact as a ZIP archive.
 
-- Create a folder and name it whatever you want.
-### Steps to port the game:
-1. Double-click on rbxlx-to-rojo on wherever you installed it.
-2. Select the .rbxl file you saved earlier.
-3. Now, select the folder that you just created.
+## Usage
 
-If you followed the steps correctly, you should see something that looks like this:
-![](assets/folders.png)
+Launch the application and select a file and output folder, or run it from a terminal:
 
-Congratulations, you successfully ported an existing game using rbxlx-to-rojo!
+```sh
+rbxlx-to-rojo <input-file> <output-folder>
+```
+
+Both arguments are optional. If omitted, native file dialogs are shown. The generated project is placed in a subfolder named after the input file. A `rbxlx-to-rojo.log` file is written to the selected output folder.
+
+## Build from source
+
+Requires Rust 1.92 or newer. Linux builds use the GTK3 file-dialog backend and require GTK3 development files and `pkg-config` (for example, `libgtk-3-dev` on Ubuntu).
+
+```sh
+cargo build --release --all-features
+cargo test --all-features
+```
+
+To use the converter library without native file-dialog dependencies, disable default features:
+
+```toml
+rbxlx-to-rojo = { git = "https://github.com/PotatoSheesh94/rbxlx-or-rbxl-file-to-rojo", default-features = false }
+```
+
+## Roblox compatibility
+
+The converter uses `rbx-dom` for Roblox file decoding and the bundled Roblox reflection database (currently Roblox API metadata build 741). The parser crates are pinned together to upstream revision [`3cc6d4b`](https://github.com/rojo-rbx/rbx-dom/commit/3cc6d4bbd5adf27eb9d508741878248873bff2c7), which adds `AssetContentMap` support for Expanded Terrain in both binary and XML formats. Inline map entries are preserved; Roblox's XML format has no representation for bundle-only asset references, so those cannot be written to XML. A regression test covers XML decoding and a binary encode/decode round trip of `Terrain.VoxelGridAssetContentMap`.
+
+Roblox place/model files are processed locally. No Roblox authentication keys, cookies, or Open Cloud API access are required.
+
+### Security note
+
+Only convert Roblox files from sources you trust. The pinned upstream `rbx-dom` versions used for binary parsing (`rbx_binary 3.0.1`) and attribute decoding (`rbx_types 3.1.0`) have unresolved upstream reports describing potentially excessive memory allocation when parsing specially crafted input ([binary parser report #670](https://github.com/rojo-rbx/rbx-dom/issues/670), [attribute parser report #671](https://github.com/rojo-rbx/rbx-dom/issues/671)). These reports are not a security advisory, and this project has not independently reproduced them. Until the upstream maintainers resolve or clarify them, do not treat this converter as safe for untrusted Roblox files.
 
 ## License
-rbxlx-to-rojo is available under The Mozilla Public License, Version 2. Details are available in [LICENSE.md](LICENSE.md).
+
+MPL-2.0. See [LICENSE.md](LICENSE.md).
