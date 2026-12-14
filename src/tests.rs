@@ -1036,19 +1036,19 @@ fn exported_model_preserves_mesh_texture_decal_particle_and_animation_assets() {
         .expect("exported AssetPreservation Model was missing");
 
     let cases = [
-        ("Geometry", "MeshId", "rbxassetid://1234567890"),
-        ("Geometry", "TextureID", "rbxassetid://2345678901"),
+        ("Geometry", "MeshContent", "rbxassetid://1234567890"),
+        ("Geometry", "TextureContent", "rbxassetid://2345678901"),
         (
             "SurfaceDecal",
-            "Texture",
+            "TextureContent",
             "rbxasset://textures/SpawnLocation.png",
         ),
         (
             "Sparkles",
-            "Texture",
+            "TextureContent",
             "rbxasset://textures/particles/sparkles_main.dds",
         ),
-        ("WalkCycle", "AnimationId", "rbxassetid://3456789012"),
+        ("WalkCycle", "AnimationContent", "rbxassetid://3456789012"),
     ];
 
     for (instance_name, property_name, expected_uri) in cases {
