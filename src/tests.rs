@@ -574,7 +574,12 @@ fn attributes_are_serialized_in_rojo_explicit_property_format() {
         InstanceBuilder::new("DataModel").with_child(
             InstanceBuilder::new("Folder")
                 .with_name("AttributedFolder")
-                .with_property("Attributes", Variant::Attributes(attributes)),
+                .with_property("Attributes", Variant::Attributes(attributes))
+                .with_child(
+                    InstanceBuilder::new("ModuleScript")
+                        .with_name("ChildModule")
+                        .with_property("Source", "return true"),
+                ),
         ),
     );
     let instance_ref = tree.root().children()[0];
@@ -597,6 +602,43 @@ fn attributes_are_serialized_in_rojo_explicit_property_format() {
     assert!(
         !properties["Attributes"]["Attributes"].as_object().unwrap().contains_key("UnsupportedInteger"),
         "unsupported attribute types must not be emitted into Rojo project data"
+    );
+
+    let mut output = VirtualFileSystem::default();
+    process_instructions(&tree, &mut output);
+    let partition = output
+        .tree
+        .get("AttributedFolder")
+        .expect("attributed Folder was not mounted in the Rojo project tree");
+    assert_eq!(
+        partition.properties.get("Attributes"),
+        properties.get("Attributes"),
+        "project tree did not retain supported attributes"
+    );
+
+    let folder = match &output
+        .files
+        .get("AttributedFolder")
+        .expect("attributed Folder source directory was missing")
+        .contents
+    {
+        VirtualFileContents::Vfs(folder) => folder,
+        _ => panic!("attributed Folder output was not a directory"),
+    };
+    let meta = match &folder
+        .files
+        .get("init.meta.json")
+        .expect("attributed Folder meta file was missing")
+        .contents
+    {
+        VirtualFileContents::Bytes(contents) => serde_json::from_str::<serde_json::Value>(contents)
+            .expect("attributed Folder meta was invalid JSON"),
+        _ => panic!("attributed Folder meta was not a file"),
+    };
+    assert_eq!(
+        meta["properties"]["Attributes"],
+        properties["Attributes"],
+        "meta file did not retain supported attributes"
     );
 }
 
