@@ -24,7 +24,8 @@ fn replace_backslashes<S: Serializer>(
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 pub struct TreePartition {
     #[serde(rename = "$className")]
-    pub class_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub class_name: Option<String>,
 
     #[serde(flatten)]
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
@@ -84,11 +85,21 @@ impl<'a> Instruction<'a> {
 
     pub fn partition(instance: &Instance, path: PathBuf) -> TreePartition {
         TreePartition {
-            class_name: instance.class.to_string(),
+            class_name: Some(instance.class.to_string()),
             children: BTreeMap::new(),
             ignore_unknown_instances: true,
             path: Some(path),
             properties: properties_for_instance(instance),
+        }
+    }
+
+    pub fn model_partition(path: PathBuf) -> TreePartition {
+        TreePartition {
+            class_name: None,
+            children: BTreeMap::new(),
+            ignore_unknown_instances: true,
+            path: Some(path),
+            properties: BTreeMap::new(),
         }
     }
 }
