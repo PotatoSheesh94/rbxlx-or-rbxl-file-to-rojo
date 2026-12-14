@@ -266,3 +266,37 @@ fn asset_content_map_survives_xml_and_binary_round_trip() {
         "XML serialization did not preserve the Expanded Terrain map"
     );
 }
+
+#[test]
+fn properties_are_serialized_in_rojo_explicit_format() {
+    let source = r#"<roblox version="4">
+        <Item class="Part" referent="RBX0">
+            <Properties>
+                <string name="Name">TestPart</string>
+                <bool name="Anchored">true</bool>
+                <float name="Transparency">0.25</float>
+            </Properties>
+        </Item>
+    </roblox>"#;
+
+    let tree = rbx_xml::from_str_default(source).expect("couldn't decode property fixture");
+    let part_ref = tree.root().children()[0];
+    let part = tree.get_by_ref(part_ref).expect("Part instance was missing");
+    let properties = properties_for_instance(part);
+
+    assert_eq!(
+        properties.get("Anchored"),
+        Some(&serde_json::json!({
+            "Type": "Bool",
+            "Value": true,
+        }))
+    );
+    assert_eq!(
+        properties.get("Transparency"),
+        Some(&serde_json::json!({
+            "Type": "Float32",
+            "Value": 0.25,
+        }))
+    );
+    assert!(!properties.contains_key("Name"));
+}
