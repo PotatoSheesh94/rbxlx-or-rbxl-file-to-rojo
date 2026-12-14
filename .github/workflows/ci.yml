@@ -185,16 +185,16 @@ jobs:
           root="$RUNNER_TEMP/rojo-integration/gui-and-starter-hierarchy/source"
           expected_files=(
             "default.project.json"
-            "StarterGui/TrainingHUD/init.meta.json"
-            "StarterGui/TrainingHUD/MainPanel/init.meta.json"
-            "StarterGui/TrainingHUD/MainPanel/DeployButton/init.meta.json"
-            "StarterGui/TrainingHUD/MainPanel/DeployButton/DeployController.client.lua"
-            "StarterGui/Notifications/NotificationText/NotificationController.client.lua"
-            "StarterPlayer/StarterPlayerScripts/PlayerBootstrap.client.lua"
-            "StarterPlayer/StarterPlayerScripts/Controllers/HUDController.lua"
-            "StarterPlayer/StarterCharacterScripts/CharacterSetup.client.lua"
-            "Workspace/DisplayStand/DisplaySurface/SurfacePanel/SurfaceTitle/SurfaceController.client.lua"
-            "Workspace/DisplayStand/Nameplate/NameText/NameplateController.client.lua"
+            "src/StarterGui/TrainingHUD/init.meta.json"
+            "src/StarterGui/TrainingHUD/MainPanel/init.meta.json"
+            "src/StarterGui/TrainingHUD/MainPanel/DeployButton/init.meta.json"
+            "src/StarterGui/TrainingHUD/MainPanel/DeployButton/DeployController.client.lua"
+            "src/StarterGui/Notifications/NotificationText/NotificationController.client.lua"
+            "src/StarterPlayer/StarterPlayerScripts/PlayerBootstrap.client.lua"
+            "src/StarterPlayer/StarterPlayerScripts/Controllers/HUDController.lua"
+            "src/StarterPlayer/StarterCharacterScripts/CharacterSetup.client.lua"
+            "src/Workspace/DisplayStand/DisplaySurface/SurfacePanel/SurfaceTitle/SurfaceController.client.lua"
+            "src/Workspace/DisplayStand/Nameplate/NameText/NameplateController.client.lua"
           )
           for relative_path in "${expected_files[@]}"; do
             if [[ ! -s "$root/$relative_path" ]]; then
