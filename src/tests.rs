@@ -1,7 +1,7 @@
 use crate::{filesystem::FileSystem, process_instructions, structures::*};
 use log::info;
 use pretty_assertions::assert_eq;
-use rbx_dom_weak::types::Variant;
+use rbx_dom_weak::{types::{Attributes, Variant, Vector3}, InstanceBuilder, WeakDom};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, HashMap},
@@ -560,6 +560,37 @@ fn properties_are_serialized_in_rojo_variant_format() {
         Some(&serde_json::json!({"Float32": 0.25}))
     );
     assert!(!properties.contains_key("Name"));
+}
+
+#[test]
+fn attributes_are_serialized_in_rojo_explicit_property_format() {
+    let attributes = Attributes::new()
+        .with("Enabled", true)
+        .with("DisplayName", "Test object")
+        .with("Health", 125.5_f64)
+        .with("Offset", Vector3::new(1.0, 2.0, 3.0));
+    let tree = WeakDom::new(
+        InstanceBuilder::new("Folder")
+            .with_name("AttributedFolder")
+            .with_property("Attributes", Variant::Attributes(attributes)),
+    );
+    let instance_ref = tree.root().children()[0];
+    let instance = tree
+        .get_by_ref(instance_ref)
+        .expect("attributed Folder instance was missing");
+
+    let properties = properties_for_instance(instance);
+    assert_eq!(
+        properties.get("Attributes"),
+        Some(&serde_json::json!({
+            "Attributes": {
+                "Enabled": {"Bool": true},
+                "DisplayName": {"String": "Test object"},
+                "Health": {"Float64": 125.5},
+                "Offset": {"Vector3": [1.0, 2.0, 3.0]}
+            }
+        }))
+    );
 }
 
 #[test]
