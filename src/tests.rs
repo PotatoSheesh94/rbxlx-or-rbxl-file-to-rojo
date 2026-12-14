@@ -154,16 +154,47 @@ fn script_folder_matches_legacy(
         })
 }
 
+fn script_folder_from_root_path<'a>(
+    name: &'a str,
+    folder_file: &VirtualFile,
+    left: &BTreeMap<String, VirtualFile>,
+    root_files: &BTreeMap<String, VirtualFile>,
+    current_path: &str,
+) -> bool {
+    let full_path = if current_path.is_empty() {
+        name.to_owned()
+    } else {
+        format!("{current_path}/{name}")
+    };
+    let Some((parent_path, folder_name)) = full_path.rsplit_once('/') else {
+        return script_folder_matches_legacy(name, folder_file, left);
+    };
+    let Some(parent_file) = root_files.get(parent_path) else {
+        return false;
+    };
+    let VirtualFileContents::Vfs(parent) = &parent_file.contents else {
+        return false;
+    };
+    script_folder_matches_legacy(folder_name, folder_file, &parent.files)
+}
+
 fn virtual_files_equal(
     left: &BTreeMap<String, VirtualFile>,
     right: &BTreeMap<String, VirtualFile>,
+    root_files: &BTreeMap<String, VirtualFile>,
+    current_path: &str,
 ) -> bool {
     left.iter().all(|(name, left_file)| {
         let Some(right_file) = right.get(name) else {
             let Some(folder_name) = legacy_script_folder_name(name) else {
                 return false;
             };
-            let Some(folder_file) = right.get(folder_name) else {
+            let folder_path = if current_path.is_empty() {
+                folder_name.to_owned()
+            } else {
+                format!("{current_path}/{folder_name}")
+            };
+            let Some(folder_file) = root_files.get(&folder_path) else {
                 return false;
             };
             return script_folder_matches_legacy(folder_name, folder_file, left);
@@ -184,7 +215,12 @@ fn virtual_files_equal(
                 left == right
             }
             (VirtualFileContents::Vfs(left), VirtualFileContents::Vfs(right)) => {
-                legacy_snapshot_matches(left, right)
+                let child_path = if current_path.is_empty() {
+                    name.clone()
+                } else {
+                    format!("{current_path}/{name}")
+                };
+                legacy_snapshot_matches_at(left, right, root_files, &child_path)
             }
             _ => false,
         }
@@ -193,9 +229,9 @@ fn virtual_files_equal(
             || name.ends_with(".meta.json")
             || name.ends_with(".rbxm")
             || name.ends_with(".rbxmx")
-            || right
-                .get(name)
-                .is_some_and(|folder| script_folder_matches_legacy(name, folder, left))
+            || right.get(name).is_some_and(|folder| {
+                script_folder_from_root_path(name, folder, left, root_files, current_path)
+            })
     })
 }
 
@@ -235,7 +271,17 @@ impl PartialEq<VirtualFileSystem> for VirtualFileSystem {
 }
 
 fn legacy_snapshot_matches(left: &VirtualFileSystem, right: &VirtualFileSystem) -> bool {
-    virtual_files_equal(&left.files, &right.files) && tree_partitions_equal(&left.tree, &right.tree)
+    legacy_snapshot_matches_at(left, right, &right.files, "")
+}
+
+fn legacy_snapshot_matches_at(
+    left: &VirtualFileSystem,
+    right: &VirtualFileSystem,
+    root_files: &BTreeMap<String, VirtualFile>,
+    current_path: &str,
+) -> bool {
+    virtual_files_equal(&left.files, &right.files, root_files, current_path)
+        && tree_partitions_equal(&left.tree, &right.tree)
 }
 
 impl InstructionReader for VirtualFileSystem {
