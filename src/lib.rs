@@ -319,12 +319,11 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
                     // We can't respect StarterPlayer as a service, because then Rojo
                     // tries to delete StarterPlayerScripts and whatnot, which is not valid.
                     let folder_path: Cow<'a, Path> = Cow::Owned(self.path.join(&child.name));
-                    let mut instructions = Vec::new();
-                    instructions.push(Instruction::CreateFolder {
-                        folder: folder_path.clone(),
-                    });
-
-                    instructions.push(Instruction::AddToTree {
+                    let instructions = vec![
+                        Instruction::CreateFolder {
+                            folder: folder_path.clone(),
+                        },
+                        Instruction::AddToTree {
                         name: child.name.clone(),
                         partition: TreePartition {
                             class_name: Some(child.class.to_string()),
@@ -353,7 +352,7 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
                             path: None,
                             properties: properties_for_instance(child),
                         },
-                    });
+                    ];
                     (instructions, folder_path)
                 } else {
                     match repr_instance(self.path, child, has_scripts) {
