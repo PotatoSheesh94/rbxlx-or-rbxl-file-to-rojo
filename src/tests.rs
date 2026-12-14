@@ -1019,8 +1019,8 @@ fn exported_model_preserves_mesh_texture_decal_particle_and_animation_assets() {
 
     let source = fs::read_to_string("test-files/asset-preservation/source.rbxmx")
         .expect("could not read asset preservation fixture");
-    let tree = rbx_xml::from_str_default(&source)
-        .expect("could not decode asset preservation fixture");
+    let tree =
+        rbx_xml::from_str_default(&source).expect("could not decode asset preservation fixture");
 
     let mut captured = CapturedFiles::default();
     process_instructions(&tree, &mut captured);
@@ -1039,7 +1039,11 @@ fn exported_model_preserves_mesh_texture_decal_particle_and_animation_assets() {
     let cases = [
         ("Geometry", "MeshId", "rbxassetid://1234567890"),
         ("Geometry", "TextureId", "rbxassetid://2345678901"),
-        ("SurfaceDecal", "Texture", "rbxasset://textures/SpawnLocation.png"),
+        (
+            "SurfaceDecal",
+            "Texture",
+            "rbxasset://textures/SpawnLocation.png",
+        ),
         (
             "Sparkles",
             "Texture",
