@@ -1,7 +1,7 @@
 use crate::{filesystem::FileSystem, process_instructions, structures::*};
 use log::info;
 use pretty_assertions::assert_eq;
-use rbx_dom_weak::{types::{Attributes, Variant, Vector3}, InstanceBuilder, WeakDom};
+use rbx_dom_weak::{types::{Attributes, Tags, Variant, Vector3}, InstanceBuilder, WeakDom};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, HashMap},
@@ -575,6 +575,10 @@ fn attributes_are_serialized_in_rojo_explicit_property_format() {
             InstanceBuilder::new("Folder")
                 .with_name("AttributedFolder")
                 .with_property("Attributes", Variant::Attributes(attributes))
+                .with_property(
+                    "Tags",
+                    Tags::from(vec!["Environment".to_owned(), "Interactive".to_owned()]),
+                )
                 .with_child(
                     InstanceBuilder::new("ModuleScript")
                         .with_name("ChildModule")
@@ -598,6 +602,10 @@ fn attributes_are_serialized_in_rojo_explicit_property_format() {
                 "Offset": {"Vector3": [1.0, 2.0, 3.0]}
             }
         }))
+    );
+    assert_eq!(
+        properties.get("Tags"),
+        Some(&serde_json::json!({"Tags": ["Environment", "Interactive"]}))
     );
     assert!(
         !properties["Attributes"]["Attributes"]
