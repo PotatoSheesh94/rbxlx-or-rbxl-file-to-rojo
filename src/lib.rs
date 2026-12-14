@@ -261,6 +261,18 @@ fn repr_instance<'a>(
 }
 
 
+fn is_empty_service(instance: &Instance) -> bool {
+    instance.children().is_empty()
+        && rbx_reflection_database::get_bundled()
+            .classes
+            .get(instance.class.as_str())
+            .is_some_and(|reflected| {
+                reflected
+                    .tags
+                    .contains(&rbx_reflection::ClassTag::Service)
+            })
+}
+
 /// Serialize an instance subtree as a standalone Roblox model file. Prefer
 /// binary output because it preserves more Roblox data types than XML.
 fn serialize_instance_model(tree: &WeakDom, instance_ref: Ref) -> Option<(&'static str, Vec<u8>)> {
@@ -358,6 +370,9 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
                             (instructions_to_create_base, path)
                         }
                         None => {
+                            if is_empty_service(child) {
+                                continue;
+                            }
                             let Some((extension, contents)) =
                                 serialize_instance_model(self.tree, *child_id)
                             else {
