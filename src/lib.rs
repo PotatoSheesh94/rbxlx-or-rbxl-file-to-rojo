@@ -326,7 +326,7 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
                     instructions.push(Instruction::AddToTree {
                         name: child.name.clone(),
                         partition: TreePartition {
-                            class_name: child.class.to_string(),
+                            class_name: Some(child.class.to_string()),
                             children: child
                                 .children()
                                 .iter()
@@ -362,6 +362,13 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
                             continue;
                         };
                         let filename = safe_model_filename(child_index, &child.name, extension);
+                        if self.path.as_os_str().is_empty() {
+                            self.instruction_reader
+                                .read_instruction(Instruction::AddToTree {
+                                    name: child.name.clone(),
+                                    partition: Instruction::model_partition(PathBuf::from(&filename)),
+                                });
+                        }
                         self.instruction_reader
                             .read_instruction(Instruction::CreateFile {
                                 filename: Cow::Owned(self.path.join(filename)),
