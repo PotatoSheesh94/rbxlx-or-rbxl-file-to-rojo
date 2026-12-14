@@ -113,7 +113,7 @@ pub fn properties_for_instance(instance: &Instance) -> BTreeMap<String, serde_js
         let name = name.as_str();
         if matches!(
             name,
-            "Name" | "Source" | "Tags" | "ScriptGuid" | "LinkedSource"
+            "Name" | "Source" | "ScriptGuid" | "LinkedSource"
         ) {
             continue;
         }
@@ -166,7 +166,6 @@ pub fn properties_for_instance(instance: &Instance) -> BTreeMap<String, serde_js
             Variant::Ref(_)
                 | Variant::SharedString(_)
                 | Variant::NetAssetRef(_)
-                | Variant::Tags(_)
                 | Variant::AssetContentMap(_)
         ) {
             continue;
