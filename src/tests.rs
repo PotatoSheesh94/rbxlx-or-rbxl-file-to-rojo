@@ -43,10 +43,7 @@ fn tree_partitions_equal(
                 && left_partition.ignore_unknown_instances
                     == right_partition.ignore_unknown_instances
                 && left_partition.path == right_partition.path
-                && tree_partitions_equal(
-                    &left_partition.children,
-                    &right_partition.children,
-                )
+                && tree_partitions_equal(&left_partition.children, &right_partition.children)
         })
 }
 
@@ -84,10 +81,9 @@ fn virtual_files_equal(
                 (VirtualFileContents::Bytes(left), VirtualFileContents::Bytes(right)) => {
                     left == right
                 }
-                (
-                    VirtualFileContents::Instance(left),
-                    VirtualFileContents::Instance(right),
-                ) => left == right,
+                (VirtualFileContents::Instance(left), VirtualFileContents::Instance(right)) => {
+                    left == right
+                }
                 (VirtualFileContents::Vfs(left), VirtualFileContents::Vfs(right)) => {
                     virtual_file_systems_equal(left, right)
                 }
@@ -96,12 +92,8 @@ fn virtual_files_equal(
         })
 }
 
-fn virtual_file_systems_equal(
-    left: &VirtualFileSystem,
-    right: &VirtualFileSystem,
-) -> bool {
-    virtual_files_equal(&left.files, &right.files)
-        && tree_partitions_equal(&left.tree, &right.tree)
+fn virtual_file_systems_equal(left: &VirtualFileSystem, right: &VirtualFileSystem) -> bool {
+    virtual_files_equal(&left.files, &right.files) && tree_partitions_equal(&left.tree, &right.tree)
 }
 
 impl PartialEq<VirtualFileSystem> for VirtualFileSystem {
@@ -355,7 +347,9 @@ fn properties_are_serialized_in_rojo_explicit_format() {
 
     let tree = rbx_xml::from_str_default(source).expect("couldn't decode property fixture");
     let part_ref = tree.root().children()[0];
-    let part = tree.get_by_ref(part_ref).expect("Part instance was missing");
+    let part = tree
+        .get_by_ref(part_ref)
+        .expect("Part instance was missing");
     let properties = properties_for_instance(part);
 
     assert_eq!(
@@ -397,7 +391,10 @@ fn conversion_preserves_supported_instance_properties() {
     let mut output = VirtualFileSystem::default();
     process_instructions(&tree, &mut output);
 
-    let folder_partition = output.tree.get("Folder").expect("Folder missing from Rojo tree");
+    let folder_partition = output
+        .tree
+        .get("Folder")
+        .expect("Folder missing from Rojo tree");
     assert_eq!(
         folder_partition.properties.get("Archivable"),
         Some(&serde_json::json!({
@@ -406,11 +403,21 @@ fn conversion_preserves_supported_instance_properties() {
         }))
     );
 
-    let folder = match &output.files.get("Folder").expect("Folder directory missing").contents {
+    let folder = match &output
+        .files
+        .get("Folder")
+        .expect("Folder directory missing")
+        .contents
+    {
         VirtualFileContents::Vfs(folder) => folder,
         _ => panic!("Folder output was not a directory"),
     };
-    let folder_meta = match &folder.files.get("init.meta.json").expect("Folder meta missing").contents {
+    let folder_meta = match &folder
+        .files
+        .get("init.meta.json")
+        .expect("Folder meta missing")
+        .contents
+    {
         VirtualFileContents::Bytes(contents) => serde_json::from_str::<serde_json::Value>(contents)
             .expect("Folder meta was invalid JSON"),
         _ => panic!("Folder meta was not a file"),
@@ -420,7 +427,12 @@ fn conversion_preserves_supported_instance_properties() {
         serde_json::json!({"Type": "Bool", "Value": false})
     );
 
-    let script_meta = match &folder.files.get("Script.meta.json").expect("Script meta missing").contents {
+    let script_meta = match &folder
+        .files
+        .get("Script.meta.json")
+        .expect("Script meta missing")
+        .contents
+    {
         VirtualFileContents::Bytes(contents) => serde_json::from_str::<serde_json::Value>(contents)
             .expect("Script meta was invalid JSON"),
         _ => panic!("Script meta was not a file"),
