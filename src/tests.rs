@@ -154,7 +154,7 @@ fn script_folder_matches_legacy(
         })
 }
 
-fn script_folder_from_root_path<'a>(
+fn script_folder_from_root_path(
     name: &'a str,
     folder_file: &VirtualFile,
     left: &BTreeMap<String, VirtualFile>,
