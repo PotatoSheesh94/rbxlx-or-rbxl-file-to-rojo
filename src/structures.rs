@@ -136,6 +136,7 @@ pub fn properties_for_instance(instance: &Instance) -> BTreeMap<String, serde_js
                             | Variant::Color3(_)
                             | Variant::ColorSequence(_)
                             | Variant::Float64(_)
+                            | Variant::Enum(_)
                             | Variant::Font(_)
                             | Variant::NumberRange(_)
                             | Variant::NumberSequence(_)
