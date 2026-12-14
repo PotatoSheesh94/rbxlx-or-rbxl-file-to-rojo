@@ -3,7 +3,7 @@ use log::info;
 use pretty_assertions::assert_eq;
 use rbx_dom_weak::{
     InstanceBuilder, WeakDom,
-    types::{Attributes, Tags, Variant, Vector3},
+    types::{Attributes, SecurityCapabilities, Tags, Variant, Vector3},
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -582,6 +582,10 @@ fn attributes_are_serialized_in_rojo_explicit_property_format() {
                     "Tags",
                     Tags::from(vec!["Environment".to_owned(), "Interactive".to_owned()]),
                 )
+                .with_property(
+                    "Capabilities",
+                    Variant::SecurityCapabilities(SecurityCapabilities::from_bits(1)),
+                )
                 .with_child(
                     InstanceBuilder::new("ModuleScript")
                         .with_name("ChildModule")
@@ -609,6 +613,10 @@ fn attributes_are_serialized_in_rojo_explicit_property_format() {
     assert_eq!(
         properties.get("Tags"),
         Some(&serde_json::json!({"Tags": ["Environment", "Interactive"]}))
+    );
+    assert!(
+        !properties.contains_key("Capabilities"),
+        "Variant types not supported by Rojo project files must be omitted"
     );
     assert!(
         !properties["Attributes"]["Attributes"]
