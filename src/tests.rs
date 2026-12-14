@@ -158,7 +158,6 @@ fn script_folder_from_root_path<'a>(
     name: &'a str,
     folder_file: &VirtualFile,
     left: &BTreeMap<String, VirtualFile>,
-    root_files: &BTreeMap<String, VirtualFile>,
     current_path: &str,
 ) -> bool {
     let full_path = if current_path.is_empty() {
@@ -235,7 +234,7 @@ fn virtual_files_equal(
             || name.ends_with(".rbxm")
             || name.ends_with(".rbxmx")
             || right.get(name).is_some_and(|folder| {
-                script_folder_from_root_path(name, folder, left, root_files, current_path)
+                script_folder_from_root_path(name, folder, left, current_path)
             })
     })
 }
