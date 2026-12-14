@@ -1062,7 +1062,6 @@ fn exported_model_preserves_mesh_texture_decal_particle_and_animation_assets() {
     }
 }
 
-
 #[test]
 fn duplicate_named_siblings_are_grouped_without_renaming_instances() {
     let source = r#"
@@ -1079,8 +1078,8 @@ fn duplicate_named_siblings_are_grouped_without_renaming_instances() {
           </Item>
         </roblox>
     "#;
-    let tree = rbx_xml::from_str_default(source)
-        .expect("could not decode duplicate sibling fixture");
+    let tree =
+        rbx_xml::from_str_default(source).expect("could not decode duplicate sibling fixture");
 
     let mut captured = CapturedFiles::default();
     process_instructions(&tree, &mut captured);
