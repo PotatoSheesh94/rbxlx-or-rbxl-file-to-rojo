@@ -362,9 +362,7 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
                                 self.instruction_reader
                                     .read_instruction(Instruction::AddToTree {
                                         name: child.name.clone(),
-                                        partition: Instruction::model_partition(PathBuf::from(
-                                            &filename,
-                                        )),
+                                        partition: Instruction::model_partition(PathBuf::from(filename.as_str())),
                                     });
                             }
                             self.instruction_reader
