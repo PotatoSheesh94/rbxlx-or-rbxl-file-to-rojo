@@ -484,8 +484,7 @@ pub fn process_instructions(tree: &WeakDom, instruction_reader: &mut dyn Instruc
     // Clone every top-level subtree together so rbx-dom can preserve references
     // between branches before they are converted into separate model files.
     let mut working_tree = WeakDom::new(InstanceBuilder::new("DataModel"));
-    let cloned_roots =
-        tree.clone_multiple_into_external(tree.root().children(), &mut working_tree);
+    let cloned_roots = tree.clone_multiple_into_external(tree.root().children(), &mut working_tree);
     let working_root = working_tree.root_ref();
     for cloned_root in cloned_roots {
         working_tree.transfer_within(cloned_root, working_root);
