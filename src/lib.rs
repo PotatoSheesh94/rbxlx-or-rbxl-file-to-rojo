@@ -322,40 +322,39 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
                 let folder_path: Cow<'a, Path> = Cow::Owned(self.path.join(&child.name));
                 let mut instructions = Vec::new();
                 instructions.push(Instruction::CreateFolder {
-                        folder: folder_path.clone(),
-                    });
+                    folder: folder_path.clone(),
+                });
 
-                    instructions.push(Instruction::AddToTree {
-                        name: child.name.clone(),
-                        partition: TreePartition {
-                            class_name: Some(child.class.to_string()),
-                            children: child
-                                .children()
-                                .iter()
-                                .enumerate()
-                                .filter_map(|(index, child_id)| {
-                                    let child = self.tree.get_by_ref(*child_id).unwrap();
-                                    let partition = if has_scripts.get(child_id) == Some(&true) {
-                                        Instruction::partition(child, folder_path.join(&child.name))
-                                    } else {
-                                        if is_empty_service(child) {
-                                            return None;
-                                        }
-                                        let (extension, _) =
-                                            serialize_instance_model(self.tree, *child_id)?;
-                                        let filename =
-                                            safe_model_filename(index, &child.name, extension);
-                                        Instruction::model_partition(folder_path.join(filename))
-                                    };
-                                    Some((child.name.clone(), partition))
-                                })
-                                .collect(),
-                            ignore_unknown_instances: true,
-                            path: None,
-                            properties: properties_for_instance(child),
-                        },
-                    })
-
+                instructions.push(Instruction::AddToTree {
+                    name: child.name.clone(),
+                    partition: TreePartition {
+                        class_name: Some(child.class.to_string()),
+                        children: child
+                            .children()
+                            .iter()
+                            .enumerate()
+                            .filter_map(|(index, child_id)| {
+                                let child = self.tree.get_by_ref(*child_id).unwrap();
+                                let partition = if has_scripts.get(child_id) == Some(&true) {
+                                    Instruction::partition(child, folder_path.join(&child.name))
+                                } else {
+                                    if is_empty_service(child) {
+                                        return None;
+                                    }
+                                    let (extension, _) =
+                                        serialize_instance_model(self.tree, *child_id)?;
+                                    let filename =
+                                        safe_model_filename(index, &child.name, extension);
+                                    Instruction::model_partition(folder_path.join(filename))
+                                };
+                                Some((child.name.clone(), partition))
+                            })
+                            .collect(),
+                        ignore_unknown_instances: true,
+                        path: None,
+                        properties: properties_for_instance(child),
+                    },
+                });
                 (instructions, folder_path)
             } else {
                 match repr_instance(self.path, child, has_scripts) {
