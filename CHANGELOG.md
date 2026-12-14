@@ -18,6 +18,7 @@
 - Export non-script-only instance subtrees as standalone binary Roblox models, falling back to XML models when needed. Mount top-level model files in the Rojo project tree and add regression coverage for complete nested subtree preservation.
 - Represent script instances with descendants as folders containing init scripts, keeping non-script child models under the correct parent and mounting top-level script containers in the Rojo tree.
 - Document upstream parser allocation reports and the upstream maintainers' position that the parser is not intended to be hardened against malicious input.
+- Emit actionable warnings for omitted unsupported Roblox properties and attribute values, including the affected instance and property name.
 
 ## 1.1.0
 
