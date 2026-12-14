@@ -128,7 +128,8 @@ jobs:
           project_path = pathlib.Path(sys.argv[1])
           temp_root = pathlib.Path(sys.argv[2])
           document = json.loads(project_path.read_text())
-          child = next(iter(document["tree"].values()))
+          child_key = next(key for key in document["tree"] if key != "$className")
+          child = document["tree"][child_key]
           original_properties = child.get("$properties", {})
           cases = {
               "no-properties": lambda value: value.pop("$properties", None),
@@ -138,7 +139,7 @@ jobs:
           }
           for name, mutate in cases.items():
               candidate = copy.deepcopy(document)
-              mutate(next(iter(candidate["tree"].values())))
+              mutate(candidate["tree"][child_key])
               candidate_path = project_path.with_name(f"diagnostic-{name}.project.json")
               candidate_path.write_text(json.dumps(candidate, indent=2))
               result = subprocess.run(
@@ -153,7 +154,7 @@ jobs:
                   print(result.stderr)
           for property_name in original_properties:
               candidate = copy.deepcopy(document)
-              next(iter(candidate["tree"].values()))["$properties"].pop(property_name)
+              candidate["tree"][child_key]["$properties"].pop(property_name)
               candidate_path = project_path.with_name(f"diagnostic-without-{property_name}.project.json")
               candidate_path.write_text(json.dumps(candidate, indent=2))
               result = subprocess.run(
