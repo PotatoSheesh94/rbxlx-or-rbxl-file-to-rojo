@@ -391,8 +391,7 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
                             continue;
                         }
 
-                        let base_name =
-                            format!("{}__DuplicateInstances", child_instance.name);
+                        let base_name = format!("{}__DuplicateInstances", child_instance.name);
                         let mut mount_name = base_name.clone();
                         let mut suffix = 1;
                         while child_partitions.contains_key(&mount_name) {
@@ -402,11 +401,9 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
 
                         let instance_refs: Vec<Ref> =
                             group.iter().map(|(_, referent)| *referent).collect();
-                        let Some((extension, contents)) = serialize_duplicate_group_model(
-                            self.tree,
-                            &instance_refs,
-                            &mount_name,
-                        ) else {
+                        let Some((extension, contents)) =
+                            serialize_duplicate_group_model(self.tree, &instance_refs, &mount_name)
+                        else {
                             continue;
                         };
                         let filename = safe_model_filename(group[0].0, &mount_name, extension);
