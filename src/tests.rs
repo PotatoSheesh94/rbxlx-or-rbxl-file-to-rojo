@@ -67,12 +67,11 @@ fn virtual_files_equal(
     left: &BTreeMap<String, VirtualFile>,
     right: &BTreeMap<String, VirtualFile>,
 ) -> bool {
-    left.len() == right.len()
-        && left.iter().all(|(name, left_file)| {
-            let Some(right_file) = right.get(name) else {
-                return false;
-            };
-            match (&left_file.contents, &right_file.contents) {
+    left.iter().all(|(name, left_file)| {
+        let Some(right_file) = right.get(name) else {
+            return false;
+        };
+        match (&left_file.contents, &right_file.contents) {
                 (VirtualFileContents::Bytes(left), VirtualFileContents::Bytes(right))
                     if name.ends_with(".meta.json") =>
                 {
@@ -87,9 +86,11 @@ fn virtual_files_equal(
                 (VirtualFileContents::Vfs(left), VirtualFileContents::Vfs(right)) => {
                     legacy_snapshot_matches(left, right)
                 }
-                _ => false,
-            }
-        })
+            _ => false,
+        }
+    }) && right
+        .keys()
+        .all(|name| left.contains_key(name) || name.ends_with(".meta.json"))
 }
 
 impl PartialEq<VirtualFileSystem> for VirtualFileSystem {
