@@ -118,10 +118,49 @@ pub fn properties_for_instance(instance: &Instance) -> BTreeMap<String, serde_js
             continue;
         }
 
+        // Rojo supports a defined subset of Roblox attribute value types.
+        // Keep only those types so one newer/unsupported attribute cannot make
+        // the entire generated project fail to build.
+        if let Variant::Attributes(attributes) = value {
+            let encoded_attributes: BTreeMap<String, serde_json::Value> = attributes
+                .iter()
+                .filter_map(|(attribute_name, attribute_value)| {
+                    if !matches!(
+                        attribute_value,
+                        Variant::Bool(_)
+                            | Variant::BrickColor(_)
+                            | Variant::CFrame(_)
+                            | Variant::Color3(_)
+                            | Variant::ColorSequence(_)
+                            | Variant::Float64(_)
+                            | Variant::Font(_)
+                            | Variant::NumberRange(_)
+                            | Variant::NumberSequence(_)
+                            | Variant::Rect(_)
+                            | Variant::String(_)
+                            | Variant::UDim(_)
+                            | Variant::UDim2(_)
+                            | Variant::Vector2(_)
+                            | Variant::Vector3(_)
+                    ) {
+                        return None;
+                    }
+
+                    serde_json::to_value(attribute_value)
+                        .ok()
+                        .map(|encoded| (attribute_name.clone(), encoded))
+                })
+                .collect();
+
+            properties.insert(
+                name.to_owned(),
+                serde_json::json!({"Attributes": encoded_attributes}),
+            );
+            continue;
+        }
+
         // These values need instance-reference remapping or specialized Rojo
         // metadata and cannot safely be copied as ordinary explicit properties.
-        // Attributes are intentionally retained: Rojo accepts the explicit
-        // Variant representation under the Attributes property.
         if matches!(
             value,
             Variant::Ref(_)
