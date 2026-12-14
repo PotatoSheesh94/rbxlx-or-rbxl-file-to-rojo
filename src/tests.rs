@@ -88,7 +88,12 @@ fn virtual_files_equal(
         }
     }) && right
         .keys()
-        .all(|name| left.contains_key(name) || name.ends_with(".meta.json"))
+        .all(|name| {
+            left.contains_key(name)
+                || name.ends_with(".meta.json")
+                || name.ends_with(".rbxm")
+                || name.ends_with(".rbxmx")
+        })
 }
 
 impl PartialEq<VirtualFileSystem> for VirtualFileSystem {
@@ -139,25 +144,36 @@ impl InstructionReader for VirtualFileSystem {
                 };
 
                 let contents_string = String::from_utf8_lossy(&contents).into_owned();
-                let rbxmx = filename.ends_with(".rbxmx");
+                let model_tree = if filename.ends_with(".rbxmx") {
+                    Some(
+                        rbx_xml::from_str_default(&contents_string)
+                            .expect("couldn't decode encoded XML model"),
+                    )
+                } else if filename.ends_with(".rbxm") {
+                    Some(
+                        rbx_binary::from_reader(contents.as_ref())
+                            .expect("couldn't decode encoded binary model"),
+                    )
+                } else {
+                    None
+                };
+                let virtual_contents = if let Some(tree) = model_tree {
+                    let child_id = tree.root().children()[0];
+                    let child_instance = tree.get_by_ref(child_id).unwrap();
+                    VirtualFileContents::Instance(
+                        child_instance
+                            .properties
+                            .iter()
+                            .map(|(key, value)| (key.to_string(), value.clone()))
+                            .collect(),
+                    )
+                } else {
+                    VirtualFileContents::Bytes(contents_string)
+                };
                 system.files.insert(
                     filename,
                     VirtualFile {
-                        contents: if rbxmx {
-                            let tree = rbx_xml::from_str_default(&contents_string)
-                                .expect("couldn't decode encoded xml");
-                            let child_id = tree.root().children()[0];
-                            let child_instance = tree.get_by_ref(child_id).unwrap();
-                            VirtualFileContents::Instance(
-                                child_instance
-                                    .properties
-                                    .iter()
-                                    .map(|(key, value)| (key.to_string(), value.clone()))
-                                    .collect(),
-                            )
-                        } else {
-                            VirtualFileContents::Bytes(contents_string)
-                        },
+                        contents: virtual_contents,
                     },
                 );
             }
@@ -430,5 +446,40 @@ fn conversion_preserves_supported_instance_properties() {
     assert_eq!(
         script_meta["properties"]["Disabled"],
         serde_json::json!({"Bool": true})
+    );
+}
+
+#[test]
+fn conversion_exports_non_script_subtrees_as_binary_models() {
+    let source = r#"<roblox version="4">
+        <Item class="Folder" referent="RBX0">
+            <Properties>
+                <string name="Name">Folder</string>
+                <bool name="Archivable">false</bool>
+            </Properties>
+            <Item class="Part" referent="RBX1">
+                <Properties>
+                    <string name="Name">Part</string>
+                    <bool name="Anchored">true</bool>
+                </Properties>
+            </Item>
+        </Item>
+    </roblox>"#;
+
+    let tree = rbx_xml::from_str_default(source).expect("couldn't decode model fixture");
+    let mut output = VirtualFileSystem::default();
+    process_instructions(&tree, &mut output);
+
+    let model = output
+        .files
+        .get("0000_Folder.rbxm")
+        .expect("non-script Folder was not exported as a model");
+    let properties = match &model.contents {
+        VirtualFileContents::Instance(properties) => properties,
+        _ => panic!("exported model was not decoded as an instance"),
+    };
+    assert_eq!(
+        properties.get("Archivable"),
+        Some(&Variant::Bool(false))
     );
 }
