@@ -395,6 +395,21 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
             self.instruction_reader
                 .read_instructions(instructions_to_create_base);
 
+            // A script with only non-script children is represented as a
+            // standalone script file. Do not export its non-script children
+            // beside it, where Rojo would incorrectly mount them as siblings.
+            let script_has_only_non_script_children = matches!(
+                child.class.as_str(),
+                "Script" | "LocalScript" | "ModuleScript"
+            ) && !child.children().is_empty()
+                && child
+                    .children()
+                    .iter()
+                    .all(|id| has_scripts.get(id) != Some(&true));
+            if script_has_only_non_script_children {
+                continue;
+            }
+
             TreeIterator {
                 instruction_reader: self.instruction_reader,
                 path: &path,
