@@ -1,4 +1,4 @@
-use log::debug;
+use log::{debug, warn};
 use rbx_dom_weak::{
     Instance, Ustr, WeakDom,
     types::{Ref, Variant},
@@ -260,12 +260,59 @@ fn repr_instance<'a>(
     }
 }
 
+
+/// Serialize an instance subtree as a standalone Roblox model file. Prefer
+/// binary output because it preserves more Roblox data types than XML.
+fn serialize_instance_model(
+    tree: &WeakDom,
+    instance_ref: Ref,
+) -> Option<(&'static str, Vec<u8>)> {
+    let roots = [instance_ref];
+    let mut binary = Vec::new();
+    match rbx_binary::to_writer(&mut binary, tree, &roots) {
+        Ok(()) => Some(("rbxm", binary)),
+        Err(binary_error) => {
+            let mut xml = Vec::new();
+            match rbx_xml::to_writer_default(&mut xml, tree, &roots) {
+                Ok(()) => Some(("rbxmx", xml)),
+                Err(xml_error) => {
+                    warn!(
+                        "Could not serialize instance subtree as binary ({binary_error}) or XML ({xml_error})"
+                    );
+                    None
+                }
+            }
+        }
+    }
+}
+
+fn safe_model_filename(index: usize, instance_name: &str, extension: &str) -> String {
+    let safe_name: String = instance_name
+        .chars()
+        .map(|character| {
+            if character.is_ascii_alphanumeric() || matches!(character, '-' | '_') {
+                character
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let safe_name = if safe_name.is_empty() {
+        "Instance"
+    } else {
+        &safe_name
+    };
+    format!("{index:04}_{safe_name}.{extension}")
+}
+
 impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
     fn visit_instructions(&mut self, instance: &Instance, has_scripts: &HashMap<Ref, bool>) {
-        for child_id in instance.children() {
+        for (child_index, child_id) in instance.children().iter().enumerate() {
             let child = self.tree.get_by_ref(*child_id).expect("got fake child id?");
 
-            let (mut instructions_to_create_base, path) = if child.class == "StarterPlayer" {
+            let (mut instructions_to_create_base, path) = if child.class == "StarterPlayer"
+                && has_scripts.get(child_id) == Some(&true)
+            {
                 // We can't respect StarterPlayer as a service, because then Rojo
                 // tries to delete StarterPlayerScripts and whatnot, which is not valid.
                 let folder_path: Cow<'a, Path> = Cow::Owned(self.path.join(&child.name));
@@ -308,7 +355,20 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
                     Some((instructions_to_create_base, path)) => {
                         (instructions_to_create_base, path)
                     }
-                    None => continue,
+                    None => {
+                        let Some((extension, contents)) =
+                            serialize_instance_model(self.tree, *child_id)
+                        else {
+                            continue;
+                        };
+                        let filename = safe_model_filename(child_index, &child.name, extension);
+                        self.instruction_reader
+                            .read_instruction(Instruction::CreateFile {
+                                filename: Cow::Owned(self.path.join(filename)),
+                                contents: Cow::Owned(contents),
+                            });
+                        continue;
+                    }
                 }
             };
 
