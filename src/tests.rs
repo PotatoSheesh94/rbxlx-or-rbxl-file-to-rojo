@@ -46,7 +46,6 @@ impl InstructionReader for CapturedFiles {
     }
 }
 
-
 fn tree_partitions_equal(
     left: &BTreeMap<String, TreePartition>,
     right: &BTreeMap<String, TreePartition>,
