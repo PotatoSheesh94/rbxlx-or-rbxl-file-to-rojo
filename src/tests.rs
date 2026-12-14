@@ -36,15 +36,22 @@ struct VirtualFileSystem {
 #[derive(Default)]
 struct CapturedFiles {
     files: BTreeMap<String, Vec<u8>>,
+    tree: BTreeMap<String, TreePartition>,
 }
 
 impl InstructionReader for CapturedFiles {
     fn read_instruction<'a>(&mut self, instruction: Instruction<'a>) {
-        if let Instruction::CreateFile { filename, contents } = instruction {
-            self.files.insert(
-                filename.to_string_lossy().into_owned(),
-                contents.into_owned(),
-            );
+        match instruction {
+            Instruction::AddToTree { name, partition } => {
+                self.tree.insert(name, partition);
+            }
+            Instruction::CreateFile { filename, contents } => {
+                self.files.insert(
+                    filename.to_string_lossy().into_owned(),
+                    contents.into_owned(),
+                );
+            }
+            Instruction::CreateFolder { .. } => {}
         }
     }
 }
@@ -1060,6 +1067,107 @@ fn exported_model_preserves_mesh_texture_decal_particle_and_animation_assets() {
             "asset property {property_name} on {instance_name} was not preserved"
         );
     }
+}
+
+
+#[test]
+fn duplicate_starter_player_children_are_grouped_without_losing_instances() {
+    let source = r#"
+        <roblox version="4">
+          <Item class="StarterPlayer" referent="RBX0">
+            <Properties>
+              <string name="Name">StarterPlayer</string>
+            </Properties>
+            <Item class="StarterPlayerScripts" referent="RBX1">
+              <Properties>
+                <string name="Name">StarterPlayerScripts</string>
+              </Properties>
+              <Item class="LocalScript" referent="RBX2">
+                <Properties>
+                  <string name="Name">FirstController</string>
+                  <ProtectedString name="Source"><![CDATA[print("first")]]></ProtectedString>
+                </Properties>
+              </Item>
+            </Item>
+            <Item class="StarterPlayerScripts" referent="RBX3">
+              <Properties>
+                <string name="Name">StarterPlayerScripts</string>
+              </Properties>
+              <Item class="LocalScript" referent="RBX4">
+                <Properties>
+                  <string name="Name">SecondController</string>
+                  <ProtectedString name="Source"><![CDATA[print("second")]]></ProtectedString>
+                </Properties>
+              </Item>
+            </Item>
+          </Item>
+        </roblox>
+    "#;
+    let tree =
+        rbx_xml::from_str_default(source).expect("could not decode duplicate StarterPlayer fixture");
+
+    let mut captured = CapturedFiles::default();
+    process_instructions(&tree, &mut captured);
+
+    let starter_player = captured
+        .tree
+        .get("StarterPlayer")
+        .expect("StarterPlayer project-tree entry was missing");
+    let mount_name = "StarterPlayerScripts__DuplicateInstances";
+    let grouped_partition = starter_player
+        .children
+        .get(mount_name)
+        .expect("duplicate StarterPlayer children were not represented in the project tree");
+    assert_eq!(
+        grouped_partition.path.as_deref(),
+        Some(std::path::Path::new(
+            "StarterPlayer/0000_StarterPlayerScripts__DuplicateInstances.rbxm"
+        ))
+    );
+
+    let model_bytes = captured
+        .files
+        .get("StarterPlayer/0000_StarterPlayerScripts__DuplicateInstances.rbxm")
+        .expect("grouped StarterPlayer model file was missing");
+    let exported = rbx_binary::from_reader(model_bytes.as_slice())
+        .expect("grouped StarterPlayer model could not be decoded");
+    let wrapper_ref = exported.root().children()[0];
+    let wrapper = exported
+        .get_by_ref(wrapper_ref)
+        .expect("grouped StarterPlayer wrapper was missing");
+
+    assert_eq!(wrapper.class.as_str(), "Folder");
+    assert_eq!(wrapper.name, mount_name);
+    assert_eq!(wrapper.children().len(), 2);
+
+    let mut script_names = wrapper
+        .children()
+        .iter()
+        .map(|child_ref| {
+            let scripts_container = exported
+                .get_by_ref(*child_ref)
+                .expect("StarterPlayerScripts instance was missing");
+            assert_eq!(scripts_container.class.as_str(), "StarterPlayerScripts");
+            assert_eq!(scripts_container.name, "StarterPlayerScripts");
+            scripts_container
+                .children()
+                .iter()
+                .map(|script_ref| {
+                    exported
+                        .get_by_ref(*script_ref)
+                        .expect("StarterPlayer LocalScript was missing")
+                        .name
+                        .clone()
+                })
+                .next()
+                .expect("StarterPlayerScripts did not contain its LocalScript")
+        })
+        .collect::<Vec<_>>();
+    script_names.sort();
+    assert_eq!(
+        script_names,
+        vec!["FirstController".to_owned(), "SecondController".to_owned()]
+    );
 }
 
 #[test]
