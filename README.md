@@ -59,7 +59,7 @@ Script instances with descendants are represented as folders containing an `init
 Some limitations remain:
 - Empty Roblox services are omitted.
 - Supported Roblox attribute values are preserved through Rojo's explicit `Attributes` property format in project and meta files. Unsupported attribute value types are omitted individually.
-- Script-instance properties that require referent remapping or specialized Rojo metadata, including object references, shared strings, and asset content maps, are omitted from meta files.
+- Raw object-reference properties are replaced with Rojo's cross-file reference attributes. Shared strings and asset content maps are still omitted from meta files.
 - References to the DataModel root or instances omitted from the exported tree cannot be remapped.
 - A subtree that cannot be encoded by either the binary or XML serializer is skipped with a warning.
 
