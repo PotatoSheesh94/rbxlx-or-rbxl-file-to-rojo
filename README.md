@@ -52,13 +52,14 @@ The upstream maintainers have stated in #670 that `rbx-dom` is not intended to b
 
 The converter exports script source as Lua files and non-script-only instance branches as standalone Roblox model files. Binary `.rbxm` output is preferred, with XML `.rbxmx` as a fallback when binary serialization cannot represent a branch. Top-level model files are explicitly mounted in `default.project.json`, while nested model files are placed inside their parent source folders.
 
-For instances represented by Rojo project and meta files, serializable property values are preserved using Rojo's native Variant representation. Standalone model files retain their serialized instance subtrees and supported embedded assets. This allows non-script content such as Parts, GUI objects, meshes, textures, and terrain to remain in the generated project when the Roblox serializers support it.
+For instances represented by Rojo project and meta files, serializable property values are preserved using Rojo's native Variant representation. Roblox attributes are exported as the explicit `Attributes` property, matching Rojo's documented attribute format. Standalone model files retain their serialized instance subtrees and supported embedded assets. This allows non-script content such as Parts, GUI objects, meshes, textures, and terrain to remain in the generated project when the Roblox serializers support it.
 
 Script instances with descendants are represented as folders containing an `init.lua`, `init.server.lua`, or `init.client.lua` file, so their non-script children remain parented correctly.
 
 Some limitations remain:
 - Empty Roblox services are omitted.
-- Script-instance properties that require referent remapping or specialized Rojo metadata, including object references, shared strings, attributes, and asset content maps, are omitted from meta files.
+- Attributes are preserved through Rojo's explicit `Attributes` property format in project and meta files when their values can be represented by the pinned `rbx-dom` serializer. Attribute values outside Rojo's supported set may still be omitted or rejected by Rojo.
+- Script-instance properties that require referent remapping or specialized Rojo metadata, including object references, shared strings, and asset content maps, are omitted from meta files.
 - References that cross separately exported model branches may not resolve.
 - A subtree that cannot be encoded by either the binary or XML serializer is skipped with a warning.
 
