@@ -115,10 +115,10 @@ pub fn properties_for_instance(instance: &Instance) -> BTreeMap<String, serde_js
             continue;
         }
 
-        if let Variant::Tags(tags) = value {
-            if tags.is_empty() {
-                continue;
-            }
+        if let Variant::Tags(tags) = value
+            && tags.is_empty()
+        {
+            continue;
         }
 
         // Rojo supports a defined subset of Roblox attribute value types.
