@@ -25,5 +25,11 @@
       }
     }
   },
-  "tree": {}
+  "tree": {
+    "ClassicSword": {
+      "$className": "Tool",
+      "$ignoreUnknownInstances": true,
+      "$path": "ClassicSword"
+    }
+  }
 }
