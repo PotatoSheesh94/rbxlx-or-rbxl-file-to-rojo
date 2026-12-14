@@ -174,6 +174,45 @@ pub fn properties_for_instance(instance: &Instance) -> BTreeMap<String, serde_js
             continue;
         }
 
+        // Do not emit every serde-serializable Variant blindly. rbx-dom adds
+        // variants over time, but Rojo's project format only accepts a defined
+        // set. Keep this allowlist aligned with Rojo's v7 property reference.
+        if !matches!(
+            value,
+            Variant::Axes(_)
+                | Variant::BinaryString(_)
+                | Variant::Bool(_)
+                | Variant::BrickColor(_)
+                | Variant::CFrame(_)
+                | Variant::Color3(_)
+                | Variant::Color3uint8(_)
+                | Variant::ColorSequence(_)
+                | Variant::ContentId(_)
+                | Variant::Enum(_)
+                | Variant::Faces(_)
+                | Variant::Float32(_)
+                | Variant::Float64(_)
+                | Variant::Font(_)
+                | Variant::Int32(_)
+                | Variant::Int64(_)
+                | Variant::MaterialColors(_)
+                | Variant::NumberRange(_)
+                | Variant::NumberSequence(_)
+                | Variant::PhysicalProperties(_)
+                | Variant::Ray(_)
+                | Variant::Rect(_)
+                | Variant::String(_)
+                | Variant::Tags(_)
+                | Variant::UDim(_)
+                | Variant::UDim2(_)
+                | Variant::Vector2(_)
+                | Variant::Vector2int16(_)
+                | Variant::Vector3(_)
+                | Variant::Vector3int16(_)
+        ) {
+            continue;
+        }
+
         if matches!(value, Variant::Bool(false)) && name == "Disabled" {
             continue;
         }
