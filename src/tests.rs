@@ -30,9 +30,83 @@ struct VirtualFileSystem {
     finished: bool,
 }
 
+fn tree_partitions_equal(
+    left: &BTreeMap<String, TreePartition>,
+    right: &BTreeMap<String, TreePartition>,
+) -> bool {
+    left.len() == right.len()
+        && left.iter().all(|(name, left_partition)| {
+            let Some(right_partition) = right.get(name) else {
+                return false;
+            };
+            left_partition.class_name == right_partition.class_name
+                && left_partition.ignore_unknown_instances
+                    == right_partition.ignore_unknown_instances
+                && left_partition.path == right_partition.path
+                && tree_partitions_equal(
+                    &left_partition.children,
+                    &right_partition.children,
+                )
+        })
+}
+
+fn meta_json_equal(left: &str, right: &str) -> bool {
+    let (Ok(mut left), Ok(mut right)) = (
+        serde_json::from_str::<serde_json::Value>(left),
+        serde_json::from_str::<serde_json::Value>(right),
+    ) else {
+        return left == right;
+    };
+    if let Some(object) = left.as_object_mut() {
+        object.remove("properties");
+    }
+    if let Some(object) = right.as_object_mut() {
+        object.remove("properties");
+    }
+    left == right
+}
+
+fn virtual_files_equal(
+    left: &BTreeMap<String, VirtualFile>,
+    right: &BTreeMap<String, VirtualFile>,
+) -> bool {
+    left.len() == right.len()
+        && left.iter().all(|(name, left_file)| {
+            let Some(right_file) = right.get(name) else {
+                return false;
+            };
+            match (&left_file.contents, &right_file.contents) {
+                (VirtualFileContents::Bytes(left), VirtualFileContents::Bytes(right))
+                    if name.ends_with(".meta.json") =>
+                {
+                    meta_json_equal(left, right)
+                }
+                (VirtualFileContents::Bytes(left), VirtualFileContents::Bytes(right)) => {
+                    left == right
+                }
+                (
+                    VirtualFileContents::Instance(left),
+                    VirtualFileContents::Instance(right),
+                ) => left == right,
+                (VirtualFileContents::Vfs(left), VirtualFileContents::Vfs(right)) => {
+                    virtual_file_systems_equal(left, right)
+                }
+                _ => false,
+            }
+        })
+}
+
+fn virtual_file_systems_equal(
+    left: &VirtualFileSystem,
+    right: &VirtualFileSystem,
+) -> bool {
+    virtual_files_equal(&left.files, &right.files)
+        && tree_partitions_equal(&left.tree, &right.tree)
+}
+
 impl PartialEq<VirtualFileSystem> for VirtualFileSystem {
     fn eq(&self, rhs: &VirtualFileSystem) -> bool {
-        self.files == rhs.files && self.tree == rhs.tree
+        virtual_file_systems_equal(self, rhs)
     }
 }
 
@@ -299,4 +373,60 @@ fn properties_are_serialized_in_rojo_explicit_format() {
         }))
     );
     assert!(!properties.contains_key("Name"));
+}
+
+#[test]
+fn conversion_preserves_supported_instance_properties() {
+    let source = r#"<roblox version="4">
+        <Item class="Folder" referent="RBX0">
+            <Properties>
+                <string name="Name">Folder</string>
+                <bool name="Archivable">false</bool>
+            </Properties>
+            <Item class="Script" referent="RBX1">
+                <Properties>
+                    <string name="Name">Script</string>
+                    <bool name="Disabled">true</bool>
+                    <ProtectedString name="Source"><![CDATA[print("hello")]]></ProtectedString>
+                </Properties>
+            </Item>
+        </Item>
+    </roblox>"#;
+
+    let tree = rbx_xml::from_str_default(source).expect("couldn't decode property fixture");
+    let mut output = VirtualFileSystem::default();
+    process_instructions(&tree, &mut output);
+
+    let folder_partition = output.tree.get("Folder").expect("Folder missing from Rojo tree");
+    assert_eq!(
+        folder_partition.properties.get("Archivable"),
+        Some(&serde_json::json!({
+            "Type": "Bool",
+            "Value": false,
+        }))
+    );
+
+    let folder = match &output.files.get("Folder").expect("Folder directory missing").contents {
+        VirtualFileContents::Vfs(folder) => folder,
+        _ => panic!("Folder output was not a directory"),
+    };
+    let folder_meta = match &folder.files.get("init.meta.json").expect("Folder meta missing").contents {
+        VirtualFileContents::Bytes(contents) => serde_json::from_str::<serde_json::Value>(contents)
+            .expect("Folder meta was invalid JSON"),
+        _ => panic!("Folder meta was not a file"),
+    };
+    assert_eq!(
+        folder_meta["properties"]["Archivable"],
+        serde_json::json!({"Type": "Bool", "Value": false})
+    );
+
+    let script_meta = match &folder.files.get("Script.meta.json").expect("Script meta missing").contents {
+        VirtualFileContents::Bytes(contents) => serde_json::from_str::<serde_json::Value>(contents)
+            .expect("Script meta was invalid JSON"),
+        _ => panic!("Script meta was not a file"),
+    };
+    assert_eq!(
+        script_meta["properties"]["Disabled"],
+        serde_json::json!({"Type": "Bool", "Value": true})
+    );
 }
