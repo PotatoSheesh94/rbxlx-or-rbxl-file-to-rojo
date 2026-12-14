@@ -326,16 +326,22 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
                                 children: child
                                     .children()
                                     .iter()
-                                    .filter(|id| has_scripts.get(id) == Some(&true))
-                                    .map(|child_id| {
+                                    .enumerate()
+                                    .filter_map(|(index, child_id)| {
                                         let child = self.tree.get_by_ref(*child_id).unwrap();
-                                        (
-                                            child.name.clone(),
+                                        let partition = if has_scripts.get(child_id) == Some(&true) {
                                             Instruction::partition(
                                                 child,
                                                 folder_path.join(&child.name),
-                                            ),
-                                        )
+                                            )
+                                        } else {
+                                            let (extension, _) =
+                                                serialize_instance_model(self.tree, *child_id)?;
+                                            let filename =
+                                                safe_model_filename(index, &child.name, extension);
+                                            Instruction::model_partition(folder_path.join(filename))
+                                        };
+                                        Some((child.name.clone(), partition))
                                     })
                                     .collect(),
                                 ignore_unknown_instances: true,
