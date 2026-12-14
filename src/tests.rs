@@ -98,8 +98,13 @@ fn virtual_file_systems_equal(left: &VirtualFileSystem, right: &VirtualFileSyste
 
 impl PartialEq<VirtualFileSystem> for VirtualFileSystem {
     fn eq(&self, rhs: &VirtualFileSystem) -> bool {
-        virtual_file_systems_equal(self, rhs)
+        self.files == rhs.files && self.tree == rhs.tree
     }
+}
+
+fn legacy_snapshot_matches(left: &VirtualFileSystem, right: &VirtualFileSystem) -> bool {
+    virtual_files_equal(&left.files, &right.files)
+        && tree_partitions_equal(&left.tree, &right.tree)
 }
 
 impl InstructionReader for VirtualFileSystem {
@@ -227,9 +232,9 @@ fn run_tests() {
         assert!(vfs.finished, "finish_instructions was not called");
 
         if let Ok(expected) = fs::read_to_string(&expected_path) {
-            assert_eq!(
-                serde_json::from_str::<VirtualFileSystem>(&expected).unwrap(),
-                vfs,
+            let expected = serde_json::from_str::<VirtualFileSystem>(&expected).unwrap();
+            assert!(
+                legacy_snapshot_matches(&expected, &vfs),
                 "fixture mismatch for {:?}",
                 path,
             );
