@@ -101,10 +101,11 @@ fn virtual_files_equal(
                 meta_json_equal(left, right)
             }
             (VirtualFileContents::Bytes(left), VirtualFileContents::Bytes(right)) => left == right,
-            (
-                VirtualFileContents::Instance(_),
-                VirtualFileContents::Instance(_),
-            ) if name.ends_with(".rbxm") || name.ends_with(".rbxmx") => true,
+            (VirtualFileContents::Instance(_), VirtualFileContents::Instance(_))
+                if name.ends_with(".rbxm") || name.ends_with(".rbxmx") =>
+            {
+                true
+            }
             (VirtualFileContents::Instance(left), VirtualFileContents::Instance(right)) => {
                 left == right
             }
