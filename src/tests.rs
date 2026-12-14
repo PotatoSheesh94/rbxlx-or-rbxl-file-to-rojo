@@ -808,16 +808,20 @@ fn conversion_remaps_references_between_exported_model_files() {
     let target_ref = rbx_dom_weak::types::Ref::some(0x1234);
     let tree = WeakDom::new(
         InstanceBuilder::new("DataModel").with_children([
-            InstanceBuilder::new("Workspace").with_child(
-                InstanceBuilder::new("ObjectValue")
-                    .with_name("Pointer")
-                    .with_property("Value", Variant::Ref(target_ref)),
-            ),
-            InstanceBuilder::new("ReplicatedStorage").with_child(
-                InstanceBuilder::new("Folder")
-                    .with_name("Target")
-                    .with_referent(target_ref),
-            ),
+            InstanceBuilder::new("Folder")
+                .with_name("SourceFolder")
+                .with_child(
+                    InstanceBuilder::new("ObjectValue")
+                        .with_name("Pointer")
+                        .with_property("Value", Variant::Ref(target_ref)),
+                ),
+            InstanceBuilder::new("Model")
+                .with_name("TargetModel")
+                .with_child(
+                    InstanceBuilder::new("Folder")
+                        .with_name("Target")
+                        .with_referent(target_ref),
+                ),
         ]),
     );
 
@@ -826,15 +830,15 @@ fn conversion_remaps_references_between_exported_model_files() {
 
     let source_bytes = captured
         .files
-        .get("0000_Workspace.rbxm")
-        .expect("Workspace model was not exported");
+        .get("0000_SourceFolder.rbxm")
+        .expect("source Folder model was not exported");
     let source_tree = rbx_binary::from_reader(source_bytes.as_slice())
         .expect("Workspace model could not be decoded");
-    let workspace_ref = source_tree.root().children()[0];
-    let workspace = source_tree
-        .get_by_ref(workspace_ref)
-        .expect("Workspace instance was missing");
-    let pointer_ref = workspace.children()[0];
+    let source_folder_ref = source_tree.root().children()[0];
+    let source_folder = source_tree
+        .get_by_ref(source_folder_ref)
+        .expect("source Folder instance was missing");
+    let pointer_ref = source_folder.children()[0];
     let pointer = source_tree
         .get_by_ref(pointer_ref)
         .expect("ObjectValue pointer was missing");
@@ -855,15 +859,15 @@ fn conversion_remaps_references_between_exported_model_files() {
 
     let target_bytes = captured
         .files
-        .get("0001_ReplicatedStorage.rbxm")
-        .expect("ReplicatedStorage model was not exported");
+        .get("0001_TargetModel.rbxm")
+        .expect("target Model was not exported");
     let target_tree = rbx_binary::from_reader(target_bytes.as_slice())
         .expect("ReplicatedStorage model could not be decoded");
-    let storage_ref = target_tree.root().children()[0];
-    let storage = target_tree
-        .get_by_ref(storage_ref)
-        .expect("ReplicatedStorage instance was missing");
-    let target_ref = storage.children()[0];
+    let target_model_ref = target_tree.root().children()[0];
+    let target_model = target_tree
+        .get_by_ref(target_model_ref)
+        .expect("target Model instance was missing");
+    let target_ref = target_model.children()[0];
     let target = target_tree
         .get_by_ref(target_ref)
         .expect("reference target Folder was missing");
