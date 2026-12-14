@@ -30,6 +30,23 @@ struct VirtualFileSystem {
     finished: bool,
 }
 
+#[derive(Default)]
+struct CapturedFiles {
+    files: BTreeMap<String, Vec<u8>>,
+}
+
+impl InstructionReader for CapturedFiles {
+    fn read_instruction<'a>(&mut self, instruction: Instruction<'a>) {
+        if let Instruction::CreateFile { filename, contents } = instruction {
+            self.files.insert(
+                filename.to_string_lossy().into_owned(),
+                contents.into_owned(),
+            );
+        }
+    }
+}
+
+
 fn tree_partitions_equal(
     left: &BTreeMap<String, TreePartition>,
     right: &BTreeMap<String, TreePartition>,
@@ -481,5 +498,47 @@ fn conversion_exports_non_script_subtrees_as_binary_models() {
     assert_eq!(
         properties.get("Archivable"),
         Some(&Variant::Bool(false))
+    );
+
+    let partition = output
+        .tree
+        .get("Folder")
+        .expect("top-level model file was not mounted in the Rojo tree");
+    assert_eq!(partition.class_name, None);
+    assert_eq!(
+        partition.path.as_ref().map(|path| path.to_string_lossy().into_owned()),
+        Some("0000_Folder.rbxm".to_owned())
+    );
+
+    let mut captured = CapturedFiles::default();
+    process_instructions(&tree, &mut captured);
+    let binary_model = captured
+        .files
+        .get("0000_Folder.rbxm")
+        .expect("binary model bytes were not captured");
+    let exported = rbx_binary::from_reader(binary_model.as_slice())
+        .expect("exported model could not be decoded");
+    let folder_ref = exported.root().children()[0];
+    let folder = exported
+        .get_by_ref(folder_ref)
+        .expect("exported Folder instance was missing");
+    assert_eq!(
+        folder
+            .properties
+            .iter()
+            .find(|(key, _)| key.as_str() == "Archivable")
+            .map(|(_, value)| value),
+        Some(&Variant::Bool(false))
+    );
+    let part_ref = folder.children()[0];
+    let part = exported
+        .get_by_ref(part_ref)
+        .expect("nested Part instance was missing");
+    assert_eq!(
+        part.properties
+            .iter()
+            .find(|(key, _)| key.as_str() == "Anchored")
+            .map(|(_, value)| value),
+        Some(&Variant::Bool(true))
     );
 }
