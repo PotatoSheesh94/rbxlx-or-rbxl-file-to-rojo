@@ -471,7 +471,9 @@ fn prepare_rojo_references(tree: &mut WeakDom) {
             if let Variant::Ref(target_ref) = value {
                 let target = if !target_ref.is_none()
                     && *target_ref != root_ref
-                    && tree.get_by_ref(*target_ref).is_some()
+                    && tree
+                        .get_by_ref(*target_ref)
+                        .is_some_and(|target| !is_empty_service(target))
                 {
                     Some(*target_ref)
                 } else {
