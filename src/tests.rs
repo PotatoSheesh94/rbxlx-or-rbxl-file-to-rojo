@@ -804,6 +804,85 @@ fn conversion_exports_non_script_subtrees_as_binary_models() {
 }
 
 #[test]
+fn conversion_remaps_references_between_exported_model_files() {
+    let target_ref = rbx_dom_weak::types::Ref::some(0x1234);
+    let tree = WeakDom::new(
+        InstanceBuilder::new("DataModel").with_children([
+            InstanceBuilder::new("Workspace").with_child(
+                InstanceBuilder::new("ObjectValue")
+                    .with_name("Pointer")
+                    .with_property("Value", Variant::Ref(target_ref)),
+            ),
+            InstanceBuilder::new("ReplicatedStorage").with_child(
+                InstanceBuilder::new("Folder")
+                    .with_name("Target")
+                    .with_referent(target_ref),
+            ),
+        ]),
+    );
+
+    let mut captured = CapturedFiles::default();
+    process_instructions(&tree, &mut captured);
+
+    let source_bytes = captured
+        .files
+        .get("0000_Workspace.rbxm")
+        .expect("Workspace model was not exported");
+    let source_tree = rbx_binary::from_reader(source_bytes.as_slice())
+        .expect("Workspace model could not be decoded");
+    let workspace_ref = source_tree.root().children()[0];
+    let workspace = source_tree
+        .get_by_ref(workspace_ref)
+        .expect("Workspace instance was missing");
+    let pointer_ref = workspace.children()[0];
+    let pointer = source_tree
+        .get_by_ref(pointer_ref)
+        .expect("ObjectValue pointer was missing");
+    assert!(
+        !pointer.properties.contains_key(&rbx_dom_weak::ustr("Value")),
+        "cross-file Ref property should be represented through Rojo target attributes"
+    );
+    let source_attributes = match pointer
+        .properties
+        .get(&rbx_dom_weak::ustr("Attributes"))
+    {
+        Some(Variant::Attributes(attributes)) => attributes,
+        _ => panic!("pointer did not receive Rojo reference attributes"),
+    };
+    let target_id = source_attributes
+        .get("Rojo_Target_Value")
+        .expect("pointer did not receive a Rojo_Target_Value attribute");
+
+    let target_bytes = captured
+        .files
+        .get("0001_ReplicatedStorage.rbxm")
+        .expect("ReplicatedStorage model was not exported");
+    let target_tree = rbx_binary::from_reader(target_bytes.as_slice())
+        .expect("ReplicatedStorage model could not be decoded");
+    let storage_ref = target_tree.root().children()[0];
+    let storage = target_tree
+        .get_by_ref(storage_ref)
+        .expect("ReplicatedStorage instance was missing");
+    let target_ref = storage.children()[0];
+    let target = target_tree
+        .get_by_ref(target_ref)
+        .expect("reference target Folder was missing");
+    let target_attributes = match target
+        .properties
+        .get(&rbx_dom_weak::ustr("Attributes"))
+    {
+        Some(Variant::Attributes(attributes)) => attributes,
+        _ => panic!("target did not receive a Rojo ID attribute"),
+    };
+
+    assert_eq!(
+        target_attributes.get("Rojo_Id"),
+        Some(target_id),
+        "source and target Rojo reference IDs did not match"
+    );
+}
+
+#[test]
 fn script_with_only_non_script_children_keeps_their_parent_hierarchy() {
     let source = r#"<roblox version="4">
         <Item class="ModuleScript" referent="RBX0">
