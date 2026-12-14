@@ -438,9 +438,7 @@ fn prepare_rojo_references(tree: &mut WeakDom) {
 
     let target_ids: HashMap<Ref, String> = references
         .iter()
-        .map(|(_, _, target_ref)| {
-            (*target_ref, format!("rbxlx-to-rojo-{}", target_ref))
-        })
+        .map(|(_, _, target_ref)| (*target_ref, format!("rbxlx-to-rojo-{}", target_ref)))
         .collect();
 
     for (target_ref, target_id) in &target_ids {
@@ -451,14 +449,10 @@ fn prepare_rojo_references(tree: &mut WeakDom) {
             Some(Variant::Attributes(attributes)) => attributes.clone(),
             _ => Attributes::new(),
         };
-        attributes.insert(
-            "Rojo_Id".to_owned(),
-            Variant::String(target_id.clone()),
-        );
-        target.properties.insert(
-            Ustr::from("Attributes"),
-            Variant::Attributes(attributes),
-        );
+        attributes.insert("Rojo_Id".to_owned(), Variant::String(target_id.clone()));
+        target
+            .properties
+            .insert(Ustr::from("Attributes"), Variant::Attributes(attributes));
     }
 
     for (source_ref, property_name, target_ref) in references {
@@ -477,11 +471,12 @@ fn prepare_rojo_references(tree: &mut WeakDom) {
             format!("Rojo_Target_{property_name}"),
             Variant::String(target_id),
         );
-        source.properties.insert(
-            Ustr::from("Attributes"),
-            Variant::Attributes(attributes),
-        );
-        source.properties.remove(&Ustr::from(property_name.as_str()));
+        source
+            .properties
+            .insert(Ustr::from("Attributes"), Variant::Attributes(attributes));
+        source
+            .properties
+            .remove(&Ustr::from(property_name.as_str()));
     }
 }
 
@@ -493,9 +488,7 @@ pub fn process_instructions(tree: &WeakDom, instruction_reader: &mut dyn Instruc
     prepare_rojo_references(&mut working_tree);
 
     let root = working_tree.root_ref();
-    let root_instance = working_tree
-        .get_by_ref(root)
-        .expect("fake root id?");
+    let root_instance = working_tree.get_by_ref(root).expect("fake root id?");
     let path = PathBuf::new();
 
     let mut has_scripts = HashMap::new();
