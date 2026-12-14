@@ -179,6 +179,31 @@ jobs:
             exit 1
           fi
 
+
+      - name: Test independently captured Roblox binary fixtures
+        env:
+          FIXTURE_COMMIT: 59479fdb7ab62996ab5510060329346f6ccee61f
+          FIXTURE_BASE_URL: https://raw.githubusercontent.com/rojo-rbx/rbx-test-files/59479fdb7ab62996ab5510060329346f6ccee61f
+        run: |
+          set -euo pipefail
+          fixtures="$RUNNER_TEMP/real-roblox-binary-fixtures"
+          mkdir -p "$fixtures/input"
+          curl --fail --location --retry 3 "$FIXTURE_BASE_URL/models/attributes/binary.rbxm" --output "$fixtures/input/attributes.rbxm"
+          curl --fail --location --retry 3 "$FIXTURE_BASE_URL/models/expanded-terrain/binary.rbxm" --output "$fixtures/input/expanded-terrain.rbxm"
+          curl --fail --location --retry 3 "$FIXTURE_BASE_URL/places/baseplate-727-with-tags/binary.rbxl" --output "$fixtures/input/baseplate-727-with-tags.rbxl"
+          curl --fail --location --retry 3 "$FIXTURE_BASE_URL/places/expanded-terrain-published/binary.rbxl" --output "$fixtures/input/expanded-terrain-published.rbxl"
+          for input in "$fixtures"/input/*; do
+            name="$(basename "${input%.*}")"
+            output="$fixtures/output/$name"
+            mkdir -p "$output"
+            echo "Converting independently captured Roblox fixture: $(basename "$input")"
+            ./target/release/rbxlx-to-rojo "$input" "$output"
+            project="$output/$name/default.project.json"
+            test -s "$project"
+            rojo build "$project" --output "$fixtures/$name.rbxl"
+            test -s "$fixtures/$name.rbxl"
+          done
+
   build:
     name: Build (${{ matrix.os }})
     needs: [test, msrv]
