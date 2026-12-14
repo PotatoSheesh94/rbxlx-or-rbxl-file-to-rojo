@@ -63,6 +63,8 @@ Some limitations remain:
 - References to the DataModel root or instances omitted from the exported tree cannot be remapped.
 - A subtree that cannot be encoded by either the binary or XML serializer is skipped with a warning.
 
+The converter writes omission warnings to its log when a property or individual attribute cannot be represented in Rojo's project format. These warnings include the affected instance and property name so you can identify data that needs manual review. Properties that are remapped through Rojo's cross-file reference attributes are not reported as omissions.
+
 This is not a perfect round-trip replacement for Roblox Studio. Inspect the generated project and compare it with the original place or model before using it.
 
 ## License
