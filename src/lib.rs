@@ -149,7 +149,7 @@ fn repr_instance<'a>(
                             });
                         }
                         Some((instructions, folder_path))
-                    },
+                    }
 
                     0 => Some((
                         vec![
