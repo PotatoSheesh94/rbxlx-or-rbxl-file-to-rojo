@@ -1,7 +1,10 @@
 use crate::{filesystem::FileSystem, process_instructions, structures::*};
 use log::info;
 use pretty_assertions::assert_eq;
-use rbx_dom_weak::{types::{Attributes, Tags, Variant, Vector3}, InstanceBuilder, WeakDom};
+use rbx_dom_weak::{
+    InstanceBuilder, WeakDom,
+    types::{Attributes, Tags, Variant, Vector3},
+};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, HashMap},
@@ -647,8 +650,7 @@ fn attributes_are_serialized_in_rojo_explicit_property_format() {
         _ => panic!("attributed Folder meta was not a file"),
     };
     assert_eq!(
-        meta["properties"]["Attributes"],
-        properties["Attributes"],
+        meta["properties"]["Attributes"], properties["Attributes"],
         "meta file did not retain supported attributes"
     );
 }
