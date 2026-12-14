@@ -1,7 +1,7 @@
 use log::{debug, warn};
 use rbx_dom_weak::{
-    Instance, Ustr, WeakDom,
-    types::{Ref, Variant},
+    Instance, InstanceBuilder, Ustr, WeakDom,
+    types::{Attributes, Ref, Variant},
 };
 use std::{
     borrow::Cow,
@@ -405,18 +405,106 @@ fn check_has_scripts(
     result
 }
 
+fn collect_instance_refs(tree: &WeakDom, instance_ref: Ref, refs: &mut Vec<Ref>) {
+    refs.push(instance_ref);
+    let instance = tree
+        .get_by_ref(instance_ref)
+        .expect("collected instance referent was missing");
+    for child_ref in instance.children() {
+        collect_instance_refs(tree, *child_ref, refs);
+    }
+}
+
+/// Translate Ref properties into Rojo's documented cross-file reference attributes.
+/// Rojo 7.5+ resolves a source's Rojo_Target_<Property> attribute against the
+/// target instance's Rojo_Id attribute.
+fn prepare_rojo_references(tree: &mut WeakDom) {
+    let mut instance_refs = Vec::new();
+    collect_instance_refs(tree, tree.root_ref(), &mut instance_refs);
+
+    let mut references = Vec::new();
+    for source_ref in &instance_refs {
+        let source = tree
+            .get_by_ref(*source_ref)
+            .expect("source instance referent was missing");
+        for (property_name, value) in &source.properties {
+            if let Variant::Ref(target_ref) = value {
+                if !target_ref.is_none() && tree.get_by_ref(*target_ref).is_some() {
+                    references.push((*source_ref, property_name.to_string(), *target_ref));
+                }
+            }
+        }
+    }
+
+    let target_ids: HashMap<Ref, String> = references
+        .iter()
+        .map(|(_, _, target_ref)| {
+            (*target_ref, format!("rbxlx-to-rojo-{}", target_ref))
+        })
+        .collect();
+
+    for (target_ref, target_id) in &target_ids {
+        let target = tree
+            .get_by_ref_mut(*target_ref)
+            .expect("reference target disappeared during preparation");
+        let mut attributes = match target.properties.get(&Ustr::from("Attributes")) {
+            Some(Variant::Attributes(attributes)) => attributes.clone(),
+            _ => Attributes::new(),
+        };
+        attributes.insert(
+            "Rojo_Id".to_owned(),
+            Variant::String(target_id.clone()),
+        );
+        target.properties.insert(
+            Ustr::from("Attributes"),
+            Variant::Attributes(attributes),
+        );
+    }
+
+    for (source_ref, property_name, target_ref) in references {
+        let target_id = target_ids
+            .get(&target_ref)
+            .expect("reference target did not receive a Rojo ID")
+            .clone();
+        let source = tree
+            .get_by_ref_mut(source_ref)
+            .expect("reference source disappeared during preparation");
+        let mut attributes = match source.properties.get(&Ustr::from("Attributes")) {
+            Some(Variant::Attributes(attributes)) => attributes.clone(),
+            _ => Attributes::new(),
+        };
+        attributes.insert(
+            format!("Rojo_Target_{property_name}"),
+            Variant::String(target_id),
+        );
+        source.properties.insert(
+            Ustr::from("Attributes"),
+            Variant::Attributes(attributes),
+        );
+        source.properties.remove(&Ustr::from(property_name.as_str()));
+    }
+}
+
 pub fn process_instructions(tree: &WeakDom, instruction_reader: &mut dyn InstructionReader) {
-    let root = tree.root_ref();
-    let root_instance = tree.get_by_ref(root).expect("fake root id?");
+    // Clone every top-level subtree together so rbx-dom can preserve references
+    // between branches before they are converted into separate model files.
+    let mut working_tree = WeakDom::new(InstanceBuilder::new("DataModel"));
+    tree.clone_multiple_into_external(tree.root().children(), &mut working_tree);
+    prepare_rojo_references(&mut working_tree);
+
+    let root = working_tree.root_ref();
+    let root_instance = working_tree
+        .get_by_ref(root)
+        .expect("fake root id?");
     let path = PathBuf::new();
 
     let mut has_scripts = HashMap::new();
-    check_has_scripts(tree, root_instance, &mut has_scripts);
+    check_has_scripts(&working_tree, root_instance, &mut has_scripts);
 
     TreeIterator {
         instruction_reader,
         path: &path,
-        tree,
+        tree: &working_tree,
     }
     .visit_instructions(root_instance, &has_scripts);
 
