@@ -42,6 +42,8 @@ The converter uses `rbx-dom` for Roblox file decoding and the bundled Roblox ref
 
 Roblox place/model files are processed locally. No Roblox authentication keys, cookies, or Open Cloud API access are required.
 
+The regression suite also exercises binary serialization and decoding using the same representative hierarchy fixtures as the XML tests, then compares the generated conversion output. The pinned Rojo 7.7.1 CI integration automatically converts and builds every checked-in `test-files/*/source.rbxmx` fixture. This includes a nested Tool fixture with a Handle, Attachment, client/server scripts, nested ModuleScripts, and a script-bearing Model. These generated binary round trips are format-coverage tests, not a substitute for testing a collection of independently captured Roblox binary files.
+
 ### Parser limitations and untrusted files
 
 Only convert Roblox files from sources you trust. The pinned upstream `rbx-dom` versions used for binary parsing (`rbx_binary 3.0.1`) and attribute decoding (`rbx_types 3.1.0`) have open reports describing potentially excessive memory allocation for specially crafted input ([binary parser report #670](https://github.com/rojo-rbx/rbx-dom/issues/670), [attribute parser report #671](https://github.com/rojo-rbx/rbx-dom/issues/671)). These are not published security advisories, and this project has not independently reproduced the reports.
