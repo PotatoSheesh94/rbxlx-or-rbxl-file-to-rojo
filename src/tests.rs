@@ -595,7 +595,7 @@ fn content_properties_use_rojo_string_format_and_omit_unrepresentable_values() {
     let properties = properties_for_instance(instance);
     assert_eq!(
         properties.get("Image"),
-        Some(&serde_json::json!({"Content": "rbxassetid://123456"}))
+        Some(&serde_json::json!("rbxassetid://123456"))
     );
     assert!(
         !properties.contains_key("EmptyContent"),
