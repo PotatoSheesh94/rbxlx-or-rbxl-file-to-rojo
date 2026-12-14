@@ -540,25 +540,49 @@ fn prepare_rojo_references(tree: &mut WeakDom) {
     }
 }
 
-pub fn process_instructions(tree: &WeakDom, instruction_reader: &mut dyn InstructionReader) {
-    // Rebuild the tree with its original referents so generated reference IDs
-    // remain stable across equivalent XML and binary conversions.
-    let mut working_tree = WeakDom::new(clone_instance_builder(tree, tree.root_ref()));
-    prepare_rojo_references(&mut working_tree);
+fn has_reference_properties(tree: &WeakDom, instance_ref: Ref) -> bool {
+    let instance = tree
+        .get_by_ref(instance_ref)
+        .expect("instance referent was missing while checking references");
+    instance
+        .properties
+        .values()
+        .any(|value| matches!(value, Variant::Ref(_)))
+        || instance
+            .children()
+            .iter()
+            .any(|child_ref| has_reference_properties(tree, *child_ref))
+}
 
-    let root = working_tree.root_ref();
-    let root_instance = working_tree.get_by_ref(root).expect("fake root id?");
+fn process_tree(tree: &WeakDom, instruction_reader: &mut dyn InstructionReader) {
+    let root = tree.root_ref();
+    let root_instance = tree.get_by_ref(root).expect("fake root id?");
     let path = PathBuf::new();
 
     let mut has_scripts = HashMap::new();
-    check_has_scripts(&working_tree, root_instance, &mut has_scripts);
+    check_has_scripts(tree, root_instance, &mut has_scripts);
 
     TreeIterator {
         instruction_reader,
         path: &path,
-        tree: &working_tree,
+        tree,
     }
     .visit_instructions(root_instance, &has_scripts);
 
     instruction_reader.finish_instructions();
+}
+
+pub fn process_instructions(tree: &WeakDom, instruction_reader: &mut dyn InstructionReader) {
+    if !has_reference_properties(tree, tree.root_ref()) {
+        // Avoid duplicating the DOM for the common case where no Ref properties
+        // need remapping.
+        process_tree(tree, instruction_reader);
+        return;
+    }
+
+    // Rebuild the tree with its original referents so generated reference IDs
+    // remain stable across equivalent XML and binary conversions.
+    let mut working_tree = WeakDom::new(clone_instance_builder(tree, tree.root_ref()));
+    prepare_rojo_references(&mut working_tree);
+    process_tree(&working_tree, instruction_reader);
 }
