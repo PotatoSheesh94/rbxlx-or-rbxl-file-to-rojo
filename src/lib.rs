@@ -392,29 +392,40 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
                         }
 
                         let base_name = format!("{}__DuplicateInstances", child_instance.name);
-                        let mut mount_name = base_name.clone();
+                        let existing_names: HashSet<String> =
+                            duplicate_groups.keys().cloned().collect();
+                        let mut candidate = base_name.clone();
                         let mut suffix = 1;
-                        while child_partitions.contains_key(&mount_name) {
-                            mount_name = format!("{base_name}_{suffix}");
+                        let mount_name = loop {
+                            let filename = safe_model_filename(group[0].0, &candidate, "rbxm");
+                            let file_stem = Path::new(&filename)
+                                .file_stem()
+                                .and_then(|stem| stem.to_str())
+                                .expect("safe model filename must have a valid file stem")
+                                .to_owned();
+                            if !existing_names.contains(&file_stem)
+                                && !child_partitions.contains_key(&file_stem)
+                            {
+                                break file_stem;
+                            }
+                            candidate = format!("{base_name}_{suffix}");
                             suffix += 1;
-                        }
+                        };
 
                         let instance_refs: Vec<Ref> =
                             group.iter().map(|(_, referent)| *referent).collect();
-                        let Some((extension, contents)) =
-                            serialize_duplicate_group_model(self.tree, &instance_refs, &mount_name)
-                        else {
+                        let Some((extension, _contents)) = serialize_duplicate_group_model(
+                            self.tree,
+                            &instance_refs,
+                            &mount_name,
+                        ) else {
                             continue;
                         };
                         let filename = safe_model_filename(group[0].0, &mount_name, extension);
                         child_partitions.insert(
                             mount_name.clone(),
-                            Instruction::model_partition(folder_path.join(&filename)),
+                            Instruction::model_partition(folder_path.join(filename)),
                         );
-                        instructions.push(Instruction::CreateFile {
-                            filename: Cow::Owned(folder_path.join(filename)),
-                            contents: Cow::Owned(contents),
-                        });
                         warn!(
                             "Grouped {} StarterPlayer sibling instances named '{}' into '{}' because Rojo project trees require unique child names. Original instance names are preserved inside the grouped model.",
                             group.len(),
