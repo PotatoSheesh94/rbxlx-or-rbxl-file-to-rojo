@@ -300,8 +300,10 @@ fn run_tests() {
             let expected = serde_json::from_str::<VirtualFileSystem>(&expected).unwrap();
             assert!(
                 legacy_snapshot_matches(&expected, &vfs),
-                "fixture mismatch for {:?}",
+                "fixture mismatch for {:?}\nexpected: {:#?}\nactual: {:#?}",
                 path,
+                expected,
+                vfs,
             );
         } else {
             let output = serde_json::to_string_pretty(&vfs).unwrap();
