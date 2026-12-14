@@ -217,6 +217,9 @@ jobs:
           curl --fail --location --retry 3 "$FIXTURE_BASE_URL/models/expanded-terrain/binary.rbxm" --output "$fixtures/input/expanded-terrain.rbxm"
           curl --fail --location --retry 3 "$FIXTURE_BASE_URL/places/baseplate-727-with-tags/binary.rbxl" --output "$fixtures/input/baseplate-727-with-tags.rbxl"
           curl --fail --location --retry 3 "$FIXTURE_BASE_URL/places/expanded-terrain-published/binary.rbxl" --output "$fixtures/input/expanded-terrain-published.rbxl"
+          curl --fail --location --retry 3 "$FIXTURE_BASE_URL/models/content-mixed/binary.rbxm" --output "$fixtures/input/content-mixed.rbxm"
+          curl --fail --location --retry 3 "$FIXTURE_BASE_URL/models/imagelabel-content/binary.rbxm" --output "$fixtures/input/imagelabel-content.rbxm"
+          curl --fail --location --retry 3 "$FIXTURE_BASE_URL/models/two-particleemitters/binary.rbxm" --output "$fixtures/input/two-particleemitters.rbxm"
           for input in "$fixtures"/input/*; do
             name="$(basename "${input%.*}")"
             output="$fixtures/output/$name"
