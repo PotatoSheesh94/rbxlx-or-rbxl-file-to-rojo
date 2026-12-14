@@ -175,6 +175,19 @@ pub fn properties_for_instance(instance: &Instance) -> BTreeMap<String, serde_js
             continue;
         }
 
+        // Rojo's project format represents modern Content values as strings.
+        // Only URI-backed content is portable. Empty and object-backed content
+        // cannot be represented by this property format and must be omitted.
+        if let Variant::Content(content) = value {
+            if let Some(uri) = content.as_uri() {
+                properties.insert(
+                    name.to_owned(),
+                    serde_json::json!({"Content": uri}),
+                );
+            }
+            continue;
+        }
+
         // Do not emit every serde-serializable Variant blindly. rbx-dom adds
         // variants over time, but Rojo's project format only accepts a defined
         // set. Keep this allowlist aligned with Rojo's v7 property reference.
@@ -188,7 +201,6 @@ pub fn properties_for_instance(instance: &Instance) -> BTreeMap<String, serde_js
                 | Variant::Color3(_)
                 | Variant::Color3uint8(_)
                 | Variant::ColorSequence(_)
-                | Variant::ContentId(_)
                 | Variant::Enum(_)
                 | Variant::Faces(_)
                 | Variant::Float32(_)
