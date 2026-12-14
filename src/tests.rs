@@ -92,10 +92,6 @@ fn virtual_files_equal(
         })
 }
 
-fn virtual_file_systems_equal(left: &VirtualFileSystem, right: &VirtualFileSystem) -> bool {
-    virtual_files_equal(&left.files, &right.files) && tree_partitions_equal(&left.tree, &right.tree)
-}
-
 impl PartialEq<VirtualFileSystem> for VirtualFileSystem {
     fn eq(&self, rhs: &VirtualFileSystem) -> bool {
         self.files == rhs.files && self.tree == rhs.tree
