@@ -50,7 +50,7 @@ fn repr_instance<'a>(
                         contents: Cow::Owned(
                             serde_json::to_string_pretty(&MetaFile {
                                 class_name: None,
-                                // properties: BTreeMap::new(),
+                                properties: properties_for_instance(child),
                                 ignore_unknown_instances: true,
                             })
                             .unwrap()
@@ -82,18 +82,33 @@ fn repr_instance<'a>(
             .as_bytes();
 
             if child.children().is_empty() {
-                Some((
-                    vec![Instruction::CreateFile {
-                        filename: Cow::Owned(base.join(format!("{}{}.lua", child.name, extension))),
-                        contents: Cow::Borrowed(source),
-                    }],
-                    Cow::Borrowed(base),
-                ))
+                let mut instructions = vec![Instruction::CreateFile {
+                    filename: Cow::Owned(base.join(format!("{}{}.lua", child.name, extension))),
+                    contents: Cow::Borrowed(source),
+                }];
+                let properties = properties_for_instance(child);
+                if !properties.is_empty() {
+                    let meta = MetaFile {
+                        class_name: None,
+                        properties,
+                        ignore_unknown_instances: true,
+                    };
+                    instructions.push(Instruction::CreateFile {
+                        filename: Cow::Owned(base.join(format!("{}.meta.json", child.name))),
+                        contents: Cow::Owned(
+                            serde_json::to_string_pretty(&meta)
+                                .expect("couldn't serialize script meta")
+                                .into_bytes()
+                                .into(),
+                        ),
+                    });
+                }
+                Some((instructions, Cow::Borrowed(base)))
             } else {
                 let meta_contents = Cow::Owned(
                     serde_json::to_string_pretty(&MetaFile {
                         class_name: None,
-                        // properties: BTreeMap::new(),
+                        properties: properties_for_instance(child),
                         ignore_unknown_instances: true,
                     })
                     .expect("couldn't serialize meta")
@@ -115,8 +130,8 @@ fn repr_instance<'a>(
                 // If there's only script children, don't bother with a meta file at all
                 // TODO: Lot of redundant code here
                 match script_children_count {
-                    _ if script_children_count == total_children_count => Some((
-                        vec![
+                    _ if script_children_count == total_children_count => {
+                        let mut instructions = vec![
                             Instruction::CreateFolder {
                                 folder: folder_path.clone(),
                             },
@@ -126,9 +141,15 @@ fn repr_instance<'a>(
                                 ),
                                 contents: Cow::Borrowed(source),
                             },
-                        ],
-                        folder_path,
-                    )),
+                        ];
+                        if !properties_for_instance(child).is_empty() {
+                            instructions.push(Instruction::CreateFile {
+                                filename: Cow::Owned(folder_path.join("init.meta.json")),
+                                contents: meta_contents,
+                            });
+                        }
+                        Some((instructions, folder_path))
+                    },
 
                     0 => Some((
                         vec![
@@ -215,7 +236,7 @@ fn repr_instance<'a>(
             let folder_path: Cow<'a, Path> = Cow::Owned(base.join(&child.name));
             let meta = MetaFile {
                 class_name: Some(child.class.to_string()),
-                // properties: properties.into_iter().collect(),
+                properties: properties_for_instance(child),
                 ignore_unknown_instances: true,
             };
 
@@ -277,6 +298,7 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
                                 .collect(),
                             ignore_unknown_instances: true,
                             path: None,
+                            properties: properties_for_instance(child),
                         },
                     })
                 }
