@@ -57,7 +57,10 @@ fn tree_partitions_equal(
         let Some(right_partition) = right.get(name) else {
             return false;
         };
-        left_partition.class_name == right_partition.class_name
+        (left_partition.class_name == right_partition.class_name
+            || (right_partition.class_name.is_none()
+                && right_partition.path.is_some()
+                && left_partition.class_name.is_some()))
             && left_partition.ignore_unknown_instances == right_partition.ignore_unknown_instances
             && left_partition.path == right_partition.path
             && tree_partitions_equal(&left_partition.children, &right_partition.children)
@@ -968,7 +971,10 @@ fn script_with_only_non_script_children_keeps_their_parent_hierarchy() {
         .tree
         .get("ModuleScript")
         .expect("top-level script folder was not mounted");
-    assert_eq!(partition.class_name.as_deref(), Some("ModuleScript"));
+    assert_eq!(
+        partition.class_name, None,
+        "mounted script folders must take their class from init metadata"
+    );
     assert_eq!(
         partition
             .path
