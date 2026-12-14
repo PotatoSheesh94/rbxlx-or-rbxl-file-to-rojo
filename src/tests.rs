@@ -169,13 +169,18 @@ fn script_folder_from_root_path<'a>(
     let Some((parent_path, folder_name)) = full_path.rsplit_once('/') else {
         return script_folder_matches_legacy(name, folder_file, left);
     };
-    let Some(parent_file) = root_files.get(parent_path) else {
-        return false;
+    let legacy_parent_files = if parent_path == current_path || parent_path.is_empty() {
+        left
+    } else {
+        let Some(parent_file) = left.get(parent_path) else {
+            return false;
+        };
+        let VirtualFileContents::Vfs(parent) = &parent_file.contents else {
+            return false;
+        };
+        &parent.files
     };
-    let VirtualFileContents::Vfs(parent) = &parent_file.contents else {
-        return false;
-    };
-    script_folder_matches_legacy(folder_name, folder_file, &parent.files)
+    script_folder_matches_legacy(folder_name, folder_file, legacy_parent_files)
 }
 
 fn virtual_files_equal(
