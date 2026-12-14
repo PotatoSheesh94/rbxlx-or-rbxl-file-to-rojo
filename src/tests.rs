@@ -122,9 +122,37 @@ fn virtual_files_equal(
     })
 }
 
+fn binary_files_equal(
+    left: &BTreeMap<String, VirtualFile>,
+    right: &BTreeMap<String, VirtualFile>,
+) -> bool {
+    left.len() == right.len()
+        && left.iter().all(|(name, left_file)| {
+            let Some(right_file) = right.get(name) else {
+                return false;
+            };
+            match (&left_file.contents, &right_file.contents) {
+                (
+                    VirtualFileContents::Instance(_),
+                    VirtualFileContents::Instance(_),
+                ) if name.ends_with(".rbxm") || name.ends_with(".rbxmx") => true,
+                (VirtualFileContents::Bytes(left), VirtualFileContents::Bytes(right)) => {
+                    left == right
+                }
+                (VirtualFileContents::Instance(left), VirtualFileContents::Instance(right)) => {
+                    left == right
+                }
+                (VirtualFileContents::Vfs(left), VirtualFileContents::Vfs(right)) => {
+                    binary_files_equal(&left.files, &right.files) && left.tree == right.tree
+                }
+                _ => false,
+            }
+        })
+}
+
 impl PartialEq<VirtualFileSystem> for VirtualFileSystem {
     fn eq(&self, rhs: &VirtualFileSystem) -> bool {
-        self.files == rhs.files && self.tree == rhs.tree
+        binary_files_equal(&self.files, &rhs.files) && self.tree == rhs.tree
     }
 }
 
