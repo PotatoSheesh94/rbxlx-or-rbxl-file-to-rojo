@@ -19,6 +19,7 @@
 - Represent script instances with descendants as folders containing init scripts, keeping non-script child models under the correct parent and mounting top-level script containers in the Rojo tree.
 - Document upstream parser allocation reports and the upstream maintainers' position that the parser is not intended to be hardened against malicious input.
 - Emit actionable warnings for omitted unsupported Roblox properties and attribute values, including the affected instance and property name.
+- Make the Rojo 7.7.1 integration job automatically build every checked-in XML fixture, so newly added compatibility cases are tested without editing the workflow.
 
 ## 1.1.0
 
