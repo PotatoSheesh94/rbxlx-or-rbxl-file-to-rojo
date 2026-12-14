@@ -38,6 +38,7 @@ pub struct TreePartition {
     #[serde(serialize_with = "replace_backslashes")]
     pub path: Option<PathBuf>,
     #[serde(rename = "$properties")]
+    #[serde(default)]
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub properties: BTreeMap<String, serde_json::Value>,
 }
@@ -49,6 +50,7 @@ pub(crate) struct MetaFile {
     pub class_name: Option<String>,
 
     #[serde(rename = "properties")]
+    #[serde(default)]
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub properties: BTreeMap<String, serde_json::Value>,
     #[serde(rename = "ignoreUnknownInstances")]
