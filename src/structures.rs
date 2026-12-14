@@ -111,10 +111,7 @@ pub fn properties_for_instance(instance: &Instance) -> BTreeMap<String, serde_js
 
     for (name, value) in &instance.properties {
         let name = name.as_str();
-        if matches!(
-            name,
-            "Name" | "Source" | "ScriptGuid" | "LinkedSource"
-        ) {
+        if matches!(name, "Name" | "Source" | "ScriptGuid" | "LinkedSource") {
             continue;
         }
 
