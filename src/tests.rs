@@ -110,14 +110,12 @@ fn virtual_files_equal(
             }
             _ => false,
         }
-    }) && right
-        .keys()
-        .all(|name| {
-            left.contains_key(name)
-                || name.ends_with(".meta.json")
-                || name.ends_with(".rbxm")
-                || name.ends_with(".rbxmx")
-        })
+    }) && right.keys().all(|name| {
+        left.contains_key(name)
+            || name.ends_with(".meta.json")
+            || name.ends_with(".rbxm")
+            || name.ends_with(".rbxmx")
+    })
 }
 
 impl PartialEq<VirtualFileSystem> for VirtualFileSystem {
@@ -502,10 +500,7 @@ fn conversion_exports_non_script_subtrees_as_binary_models() {
         VirtualFileContents::Instance(properties) => properties,
         _ => panic!("exported model was not decoded as an instance"),
     };
-    assert_eq!(
-        properties.get("Archivable"),
-        Some(&Variant::Bool(false))
-    );
+    assert_eq!(properties.get("Archivable"), Some(&Variant::Bool(false)));
 
     let partition = output
         .tree
@@ -513,7 +508,10 @@ fn conversion_exports_non_script_subtrees_as_binary_models() {
         .expect("top-level model file was not mounted in the Rojo tree");
     assert_eq!(partition.class_name, None);
     assert_eq!(
-        partition.path.as_ref().map(|path| path.to_string_lossy().into_owned()),
+        partition
+            .path
+            .as_ref()
+            .map(|path| path.to_string_lossy().into_owned()),
         Some("0000_Folder.rbxm".to_owned())
     );
 
