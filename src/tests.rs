@@ -132,10 +132,11 @@ fn binary_files_equal(
                 return false;
             };
             match (&left_file.contents, &right_file.contents) {
-                (
-                    VirtualFileContents::Instance(_),
-                    VirtualFileContents::Instance(_),
-                ) if name.ends_with(".rbxm") || name.ends_with(".rbxmx") => true,
+                (VirtualFileContents::Instance(_), VirtualFileContents::Instance(_))
+                    if name.ends_with(".rbxm") || name.ends_with(".rbxmx") =>
+                {
+                    true
+                }
                 (VirtualFileContents::Bytes(left), VirtualFileContents::Bytes(right)) => {
                     left == right
                 }
