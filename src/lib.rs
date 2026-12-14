@@ -260,17 +260,12 @@ fn repr_instance<'a>(
     }
 }
 
-
 fn is_empty_service(instance: &Instance) -> bool {
     instance.children().is_empty()
         && rbx_reflection_database::get_bundled()
             .classes
             .get(instance.class.as_str())
-            .is_some_and(|reflected| {
-                reflected
-                    .tags
-                    .contains(&rbx_reflection::ClassTag::Service)
-            })
+            .is_some_and(|reflected| reflected.tags.contains(&rbx_reflection::ClassTag::Service))
 }
 
 /// Serialize an instance subtree as a standalone Roblox model file. Prefer
