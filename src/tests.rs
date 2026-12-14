@@ -85,7 +85,7 @@ fn virtual_files_equal(
                     left == right
                 }
                 (VirtualFileContents::Vfs(left), VirtualFileContents::Vfs(right)) => {
-                    virtual_file_systems_equal(left, right)
+                    legacy_snapshot_matches(left, right)
                 }
                 _ => false,
             }
