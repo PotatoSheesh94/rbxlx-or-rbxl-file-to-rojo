@@ -1061,3 +1061,49 @@ fn exported_model_preserves_mesh_texture_decal_particle_and_animation_assets() {
         );
     }
 }
+
+
+#[test]
+fn duplicate_named_siblings_are_grouped_without_renaming_instances() {
+    let source = r#"
+        <roblox version="4">
+          <Item class="ParticleEmitter" referent="RBX0">
+            <Properties>
+              <string name="Name">ParticleEmitter</string>
+            </Properties>
+          </Item>
+          <Item class="ParticleEmitter" referent="RBX1">
+            <Properties>
+              <string name="Name">ParticleEmitter</string>
+            </Properties>
+          </Item>
+        </roblox>
+    "#;
+    let tree = rbx_xml::from_str_default(source)
+        .expect("could not decode duplicate sibling fixture");
+
+    let mut captured = CapturedFiles::default();
+    process_instructions(&tree, &mut captured);
+
+    let model_bytes = captured
+        .files
+        .get("0000_ParticleEmitter__DuplicateInstances.rbxm")
+        .expect("duplicate siblings were not grouped into a model file");
+    let exported = rbx_binary::from_reader(model_bytes.as_slice())
+        .expect("grouped duplicate model could not be decoded");
+    let wrapper_ref = exported.root().children()[0];
+    let wrapper = exported
+        .get_by_ref(wrapper_ref)
+        .expect("duplicate sibling wrapper was missing");
+
+    assert_eq!(wrapper.class.as_str(), "Folder");
+    assert_eq!(wrapper.name, "0000_ParticleEmitter__DuplicateInstances");
+    assert_eq!(wrapper.children().len(), 2);
+    for child_ref in wrapper.children() {
+        let child = exported
+            .get_by_ref(*child_ref)
+            .expect("grouped ParticleEmitter was missing");
+        assert_eq!(child.class.as_str(), "ParticleEmitter");
+        assert_eq!(child.name, "ParticleEmitter");
+    }
+}
