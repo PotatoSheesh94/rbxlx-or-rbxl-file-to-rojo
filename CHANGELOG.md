@@ -9,7 +9,7 @@
 - Ensure top-level folders in exported Roblox models are included in the Rojo project tree, with regression fixtures for nested script hierarchies.
 - Make Linux GTK dependency installation resilient to unavailable optional Microsoft package mirrors.
 - Preserve serializable Roblox instance properties in Rojo project tree and meta files using Rojo's native Variant representation, with regression coverage for folder and script properties.
-- Preserve Roblox instance attributes through Rojo's explicit `Attributes` property format, with regression coverage for Bool, String, Float64, and Vector3 attribute values.
+- Preserve Rojo-supported Roblox instance attributes through the explicit `Attributes` property format, filtering unsupported attribute types individually. Regression coverage includes Bool, String, Float64, Vector3, and unsupported Int32 values.
 - Export non-script-only instance subtrees as standalone binary Roblox models, falling back to XML models when needed. Mount top-level model files in the Rojo project tree and add regression coverage for complete nested subtree preservation.
 - Represent script instances with descendants as folders containing init scripts, keeping non-script child models under the correct parent and mounting top-level script containers in the Rojo tree.
 - Document upstream parser allocation reports and the upstream maintainers' position that the parser is not intended to be hardened against malicious input.
