@@ -1,3 +1,4 @@
+use log::warn;
 use rbx_dom_weak::{Instance, types::Variant};
 use serde::{Deserialize, Serialize, Serializer};
 use std::{
@@ -150,6 +151,10 @@ pub fn properties_for_instance(instance: &Instance) -> BTreeMap<String, serde_js
                             | Variant::Vector2(_)
                             | Variant::Vector3(_)
                     ) {
+                        warn!(
+                            "Omitting unsupported Roblox attribute `{}` on {} `{}` because Rojo's project format does not support its value type",
+                            attribute_name, instance.class, instance.name
+                        );
                         return None;
                     }
 
@@ -168,13 +173,21 @@ pub fn properties_for_instance(instance: &Instance) -> BTreeMap<String, serde_js
 
         // These values need instance-reference remapping or specialized Rojo
         // metadata and cannot safely be copied as ordinary explicit properties.
+        if matches!(value, Variant::Ref(_)) {
+            // References are remapped to Rojo_Id/Rojo_Target_* attributes before
+            // the project tree is written. References to omitted instances are
+            // intentionally removed without a warning.
+            continue;
+        }
+
         if matches!(
             value,
-            Variant::Ref(_)
-                | Variant::SharedString(_)
-                | Variant::NetAssetRef(_)
-                | Variant::AssetContentMap(_)
+            Variant::SharedString(_) | Variant::NetAssetRef(_) | Variant::AssetContentMap(_)
         ) {
+            warn!(
+                "Omitting Roblox property `{}` on {} `{}` because this value requires metadata that Rojo's project format cannot represent",
+                name, instance.class, instance.name
+            );
             continue;
         }
 
@@ -184,6 +197,11 @@ pub fn properties_for_instance(instance: &Instance) -> BTreeMap<String, serde_js
         if let Variant::Content(content) = value {
             if let Some(uri) = content.as_uri() {
                 properties.insert(name.to_owned(), serde_json::json!(uri));
+            } else {
+                warn!(
+                    "Omitting non-URI Roblox Content property `{}` on {} `{}` because it cannot be represented as a Rojo project string",
+                    name, instance.class, instance.name
+                );
             }
             continue;
         }
@@ -223,6 +241,10 @@ pub fn properties_for_instance(instance: &Instance) -> BTreeMap<String, serde_js
                 | Variant::Vector3(_)
                 | Variant::Vector3int16(_)
         ) {
+            warn!(
+                "Omitting unsupported Roblox property `{}` on {} `{}` because its value type is not supported by Rojo's v7 project format",
+                name, instance.class, instance.name
+            );
             continue;
         }
 
