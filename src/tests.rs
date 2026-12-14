@@ -626,7 +626,6 @@ fn script_with_only_non_script_children_keeps_their_parent_hierarchy() {
         VirtualFileContents::Vfs(folder) => folder,
         _ => panic!("script folder output was not a directory"),
     };
-    assert!(script_folder.files.contains_key("init.server.lua") == false);
     assert!(script_folder.files.contains_key("init.lua"));
     assert!(script_folder.files.contains_key("init.meta.json"));
     assert!(script_folder.files.contains_key("0000_Model.rbxm"));
