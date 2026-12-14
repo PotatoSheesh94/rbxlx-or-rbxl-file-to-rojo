@@ -52,7 +52,7 @@ The upstream maintainers have stated in #670 that `rbx-dom` is not intended to b
 
 The converter exports script source as Lua files and non-script-only instance branches as standalone Roblox model files. Binary `.rbxm` output is preferred, with XML `.rbxmx` as a fallback when binary serialization cannot represent a branch. Top-level model files are explicitly mounted in `default.project.json`, while nested model files are placed inside their parent source folders.
 
-For instances represented by Rojo project and meta files, serializable property values are preserved using Rojo's native Variant representation. Roblox attributes are exported as the explicit `Attributes` property, matching Rojo's documented attribute format. CollectionService tags are also preserved through Rojo's explicit `Tags` property format. Attribute value types outside Rojo's documented supported set are omitted individually so they do not invalidate the entire generated project. Standalone model files retain their serialized instance subtrees and supported embedded assets. This allows non-script content such as Parts, GUI objects, meshes, textures, and terrain to remain in the generated project when the Roblox serializers support it.
+For instances represented by Rojo project and meta files, serializable property values are preserved using Rojo's native Variant representation. Roblox attributes are exported as the explicit `Attributes` property, matching Rojo's documented attribute format. CollectionService tags are also preserved through Rojo's explicit `Tags` property format. Instance references that cross separately exported model files are remapped through Rojo's `Rojo_Id` and `Rojo_Target_<Property>` attributes. This reference-linking format requires Rojo 7.5 or newer. Attribute value types outside Rojo's documented supported set are omitted individually so they do not invalidate the entire generated project. Standalone model files retain their serialized instance subtrees and supported embedded assets. This allows non-script content such as Parts, GUI objects, meshes, textures, and terrain to remain in the generated project when the Roblox serializers support it.
 
 Script instances with descendants are represented as folders containing an `init.lua`, `init.server.lua`, or `init.client.lua` file, so their non-script children remain parented correctly.
 
@@ -60,7 +60,7 @@ Some limitations remain:
 - Empty Roblox services are omitted.
 - Supported Roblox attribute values are preserved through Rojo's explicit `Attributes` property format in project and meta files. Unsupported attribute value types are omitted individually.
 - Script-instance properties that require referent remapping or specialized Rojo metadata, including object references, shared strings, and asset content maps, are omitted from meta files.
-- References that cross separately exported model branches may not resolve.
+- References to the DataModel root or instances omitted from the exported tree cannot be remapped.
 - A subtree that cannot be encoded by either the binary or XML serializer is skipped with a warning.
 
 This is not a perfect round-trip replacement for Roblox Studio. Inspect the generated project and compare it with the original place or model before using it.
