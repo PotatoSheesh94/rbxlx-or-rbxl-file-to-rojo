@@ -120,12 +120,13 @@ pub fn properties_for_instance(instance: &Instance) -> BTreeMap<String, serde_js
 
         // These values need instance-reference remapping or specialized Rojo
         // metadata and cannot safely be copied as ordinary explicit properties.
+        // Attributes are intentionally retained: Rojo accepts the explicit
+        // Variant representation under the Attributes property.
         if matches!(
             value,
             Variant::Ref(_)
                 | Variant::SharedString(_)
                 | Variant::NetAssetRef(_)
-                | Variant::Attributes(_)
                 | Variant::Tags(_)
                 | Variant::AssetContentMap(_)
         ) {
