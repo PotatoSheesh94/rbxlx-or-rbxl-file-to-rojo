@@ -245,7 +245,6 @@ fn serialize_instance_model(tree: &WeakDom, instance_ref: Ref) -> Option<(&'stat
     }
 }
 
-
 /// Serialize duplicate-named siblings inside a single Folder model. Rojo's
 /// project tree uses child names as unique keys, while Roblox permits duplicate
 /// sibling names. This wrapper keeps the original instances and their names
@@ -302,7 +301,10 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
         for (child_index, child_id) in instance.children().iter().enumerate() {
             let child = self.tree.get_by_ref(*child_id).expect("got fake child id?");
 
-            if let Some(group) = duplicate_groups.get(&child.name).filter(|group| group.len() > 1) {
+            if let Some(group) = duplicate_groups
+                .get(&child.name)
+                .filter(|group| group.len() > 1)
+            {
                 if !handled_duplicate_names.insert(child.name.clone()) {
                     continue;
                 }
