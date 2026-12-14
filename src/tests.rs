@@ -51,17 +51,24 @@ fn tree_partitions_equal(
     left: &BTreeMap<String, TreePartition>,
     right: &BTreeMap<String, TreePartition>,
 ) -> bool {
-    left.len() == right.len()
-        && left.iter().all(|(name, left_partition)| {
-            let Some(right_partition) = right.get(name) else {
-                return false;
-            };
-            left_partition.class_name == right_partition.class_name
-                && left_partition.ignore_unknown_instances
-                    == right_partition.ignore_unknown_instances
-                && left_partition.path == right_partition.path
-                && tree_partitions_equal(&left_partition.children, &right_partition.children)
-        })
+    left.iter().all(|(name, left_partition)| {
+        let Some(right_partition) = right.get(name) else {
+            return false;
+        };
+        left_partition.class_name == right_partition.class_name
+            && left_partition.ignore_unknown_instances == right_partition.ignore_unknown_instances
+            && left_partition.path == right_partition.path
+            && tree_partitions_equal(&left_partition.children, &right_partition.children)
+    }) && right.iter().all(|(name, partition)| {
+        left.contains_key(name)
+            || (partition.class_name.is_none()
+                && partition.path.as_ref().is_some_and(|path| {
+                    matches!(
+                        path.extension().and_then(|extension| extension.to_str()),
+                        Some("rbxm" | "rbxmx")
+                    )
+                }))
+    })
 }
 
 fn meta_json_equal(left: &str, right: &str) -> bool {
