@@ -179,6 +179,31 @@ jobs:
             exit 1
           fi
 
+      - name: Verify GUI and StarterPlayer hierarchy exports
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/rojo-integration/gui-and-starter-hierarchy/source"
+          expected_files=(
+            "default.project.json"
+            "StarterGui/TrainingHUD/init.meta.json"
+            "StarterGui/TrainingHUD/MainPanel/init.meta.json"
+            "StarterGui/TrainingHUD/MainPanel/DeployButton/init.meta.json"
+            "StarterGui/TrainingHUD/MainPanel/DeployButton/DeployController.client.lua"
+            "StarterGui/Notifications/NotificationText/NotificationController.client.lua"
+            "StarterPlayer/StarterPlayerScripts/PlayerBootstrap.client.lua"
+            "StarterPlayer/StarterPlayerScripts/Controllers/HUDController.lua"
+            "StarterPlayer/StarterCharacterScripts/CharacterSetup.client.lua"
+            "Workspace/DisplayStand/DisplaySurface/SurfacePanel/SurfaceTitle/SurfaceController.client.lua"
+            "Workspace/DisplayStand/Nameplate/NameText/NameplateController.client.lua"
+          )
+          for relative_path in "${expected_files[@]}"; do
+            if [[ ! -s "$root/$relative_path" ]]; then
+              echo "Missing expected GUI or StarterPlayer export: $relative_path"
+              find "$root" -maxdepth 8 -type f -print | sort
+              exit 1
+            fi
+          done
+
 
       - name: Test independently captured Roblox binary fixtures
         env:
