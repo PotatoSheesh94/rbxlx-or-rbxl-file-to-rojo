@@ -245,6 +245,26 @@ fn serialize_instance_model(tree: &WeakDom, instance_ref: Ref) -> Option<(&'stat
     }
 }
 
+
+/// Serialize duplicate-named siblings inside a single Folder model. Rojo's
+/// project tree uses child names as unique keys, while Roblox permits duplicate
+/// sibling names. This wrapper keeps the original instances and their names
+/// intact instead of dropping or renaming them.
+fn serialize_duplicate_group_model(
+    tree: &WeakDom,
+    instance_refs: &[Ref],
+    wrapper_name: &str,
+) -> Option<(&'static str, Vec<u8>)> {
+    let mut wrapper = InstanceBuilder::new("Folder").with_name(wrapper_name.to_owned());
+    for instance_ref in instance_refs {
+        wrapper = wrapper.with_child(clone_instance_builder(tree, *instance_ref));
+    }
+
+    let wrapped_tree = WeakDom::new(InstanceBuilder::new("DataModel").with_child(wrapper));
+    let wrapper_ref = wrapped_tree.root().children()[0];
+    serialize_instance_model(&wrapped_tree, wrapper_ref)
+}
+
 fn safe_model_filename(index: usize, instance_name: &str, extension: &str) -> String {
     let safe_name: String = instance_name
         .chars()
@@ -266,8 +286,78 @@ fn safe_model_filename(index: usize, instance_name: &str, extension: &str) -> St
 
 impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
     fn visit_instructions(&mut self, instance: &Instance, has_scripts: &HashMap<Ref, bool>) {
+        let mut duplicate_groups = HashMap::<String, Vec<(usize, Ref)>>::new();
+        for (index, child_id) in instance.children().iter().enumerate() {
+            let child = self.tree.get_by_ref(*child_id).expect("got fake child id?");
+            duplicate_groups
+                .entry(child.name.clone())
+                .or_default()
+                .push((index, *child_id));
+        }
+
+        let existing_names: HashSet<String> = duplicate_groups.keys().cloned().collect();
+        let mut handled_duplicate_names = HashSet::new();
+        let mut used_duplicate_mount_names = HashSet::new();
+
         for (child_index, child_id) in instance.children().iter().enumerate() {
             let child = self.tree.get_by_ref(*child_id).expect("got fake child id?");
+
+            if let Some(group) = duplicate_groups.get(&child.name).filter(|group| group.len() > 1) {
+                if !handled_duplicate_names.insert(child.name.clone()) {
+                    continue;
+                }
+
+                let base_name = format!("{}__DuplicateInstances", child.name);
+                let mut candidate = base_name.clone();
+                let mut suffix = 1;
+                let mount_name = loop {
+                    let filename = safe_model_filename(group[0].0, &candidate, "rbxm");
+                    let file_stem = Path::new(&filename)
+                        .file_stem()
+                        .and_then(|stem| stem.to_str())
+                        .expect("safe model filename must have a valid file stem")
+                        .to_owned();
+                    if !existing_names.contains(&file_stem)
+                        && !used_duplicate_mount_names.contains(&file_stem)
+                    {
+                        break file_stem;
+                    }
+                    candidate = format!("{base_name}_{suffix}");
+                    suffix += 1;
+                };
+                used_duplicate_mount_names.insert(mount_name.clone());
+
+                let instance_refs: Vec<Ref> = group.iter().map(|(_, referent)| *referent).collect();
+                let Some((extension, contents)) =
+                    serialize_duplicate_group_model(self.tree, &instance_refs, &mount_name)
+                else {
+                    continue;
+                };
+                let filename = format!("{mount_name}.{extension}");
+
+                warn!(
+                    "Grouped {} sibling instances named '{}' into '{}' because Rojo project trees require unique child names. Original instance names are preserved inside the grouped model.",
+                    group.len(),
+                    child.name,
+                    mount_name
+                );
+
+                if self.path.as_os_str().is_empty() {
+                    self.instruction_reader
+                        .read_instruction(Instruction::AddToTree {
+                            name: mount_name.clone(),
+                            partition: Instruction::model_partition(PathBuf::from(
+                                filename.as_str(),
+                            )),
+                        });
+                }
+                self.instruction_reader
+                    .read_instruction(Instruction::CreateFile {
+                        filename: Cow::Owned(self.path.join(filename)),
+                        contents: Cow::Owned(contents),
+                    });
+                continue;
+            }
 
             let (mut instructions_to_create_base, path) = if child.class == "StarterPlayer"
                 && has_scripts.get(child_id) == Some(&true)
