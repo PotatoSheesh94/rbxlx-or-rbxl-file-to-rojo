@@ -321,9 +321,7 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
                 // tries to delete StarterPlayerScripts and whatnot, which is not valid.
                 let folder_path: Cow<'a, Path> = Cow::Owned(self.path.join(&child.name));
                 let mut instructions = Vec::new();
-
-                if has_scripts.get(child_id) == Some(&true) {
-                    instructions.push(Instruction::CreateFolder {
+                instructions.push(Instruction::CreateFolder {
                         folder: folder_path.clone(),
                     });
 
@@ -357,7 +355,6 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
                             properties: properties_for_instance(child),
                         },
                     })
-                }
 
                 (instructions, folder_path)
             } else {
