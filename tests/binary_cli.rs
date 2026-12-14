@@ -16,10 +16,8 @@ fn binary_model_input_runs_through_the_cli_end_to_end() {
     rbx_binary::to_writer(&mut binary, &tree, tree.root().children())
         .expect("could not encode complex hierarchy fixture as binary");
 
-    let temporary_root = std::env::temp_dir().join(format!(
-        "rbxlx-to-rojo-binary-cli-{}",
-        std::process::id()
-    ));
+    let temporary_root =
+        std::env::temp_dir().join(format!("rbxlx-to-rojo-binary-cli-{}", std::process::id()));
     let output_root = temporary_root.join("output");
     let input_path = temporary_root.join("complex-tool-hierarchy.rbxm");
 
