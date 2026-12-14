@@ -1,16 +1,13 @@
 #![cfg(feature = "cli")]
 
-use std::{
-    fs,
-    process::Command,
-};
+use std::{fs, process::Command};
 
 #[test]
 fn binary_model_input_runs_through_the_cli_end_to_end() {
     let source = fs::read_to_string("test-files/complex-tool-hierarchy/source.rbxmx")
         .expect("could not read complex hierarchy fixture");
-    let tree = rbx_xml::from_str_default(&source)
-        .expect("could not decode complex hierarchy XML fixture");
+    let tree =
+        rbx_xml::from_str_default(&source).expect("could not decode complex hierarchy XML fixture");
 
     let mut binary = Vec::new();
     rbx_binary::to_writer(&mut binary, &tree, tree.root().children())
