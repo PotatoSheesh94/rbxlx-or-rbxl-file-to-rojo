@@ -1112,7 +1112,7 @@ fn duplicate_starter_player_children_are_grouped_without_losing_instances() {
         .tree
         .get("StarterPlayer")
         .expect("StarterPlayer project-tree entry was missing");
-    let mount_name = "StarterPlayerScripts__DuplicateInstances";
+    let mount_name = "0000_StarterPlayerScripts__DuplicateInstances";
     let grouped_partition = starter_player
         .children
         .get(mount_name)
