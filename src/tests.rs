@@ -580,3 +580,54 @@ fn conversion_exports_non_script_subtrees_as_binary_models() {
         Some(&Variant::Bool(true))
     );
 }
+
+#[test]
+fn script_with_only_non_script_children_keeps_their_parent_hierarchy() {
+    let source = r#"<roblox version="4">
+        <Item class="ModuleScript" referent="RBX0">
+            <Properties>
+                <string name="Name">ModuleScript</string>
+                <ProtectedString name="Source"><![CDATA[return {}]]></ProtectedString>
+            </Properties>
+            <Item class="Model" referent="RBX1">
+                <Properties>
+                    <string name="Name">Model</string>
+                </Properties>
+                <Item class="Part" referent="RBX2">
+                    <Properties>
+                        <string name="Name">Part</string>
+                        <bool name="Anchored">true</bool>
+                    </Properties>
+                </Item>
+            </Item>
+        </Item>
+    </roblox>"#;
+
+    let tree = rbx_xml::from_str_default(source).expect("couldn't decode script hierarchy fixture");
+    let mut output = VirtualFileSystem::default();
+    process_instructions(&tree, &mut output);
+
+    let partition = output
+        .tree
+        .get("ModuleScript")
+        .expect("top-level script folder was not mounted");
+    assert_eq!(partition.class_name.as_deref(), Some("ModuleScript"));
+    assert_eq!(
+        partition.path.as_ref().map(|path| path.to_string_lossy().into_owned()),
+        Some("ModuleScript".to_owned())
+    );
+
+    let script_folder = match &output
+        .files
+        .get("ModuleScript")
+        .expect("script folder was not created")
+        .contents
+    {
+        VirtualFileContents::Vfs(folder) => folder,
+        _ => panic!("script folder output was not a directory"),
+    };
+    assert!(script_folder.files.contains_key("init.server.lua") == false);
+    assert!(script_folder.files.contains_key("init.lua"));
+    assert!(script_folder.files.contains_key("init.meta.json"));
+    assert!(script_folder.files.contains_key("0000_Model.rbxm"));
+}
