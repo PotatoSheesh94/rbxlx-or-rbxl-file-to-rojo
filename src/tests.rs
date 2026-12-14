@@ -99,8 +99,7 @@ impl PartialEq<VirtualFileSystem> for VirtualFileSystem {
 }
 
 fn legacy_snapshot_matches(left: &VirtualFileSystem, right: &VirtualFileSystem) -> bool {
-    virtual_files_equal(&left.files, &right.files)
-        && tree_partitions_equal(&left.tree, &right.tree)
+    virtual_files_equal(&left.files, &right.files) && tree_partitions_equal(&left.tree, &right.tree)
 }
 
 impl InstructionReader for VirtualFileSystem {
@@ -335,7 +334,7 @@ fn asset_content_map_survives_xml_and_binary_round_trip() {
 }
 
 #[test]
-fn properties_are_serialized_in_rojo_explicit_format() {
+fn properties_are_serialized_in_rojo_variant_format() {
     let source = r#"<roblox version="4">
         <Item class="Part" referent="RBX0">
             <Properties>
