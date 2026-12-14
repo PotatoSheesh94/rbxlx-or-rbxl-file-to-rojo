@@ -345,6 +345,9 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
                                     let partition = if has_scripts.get(child_id) == Some(&true) {
                                         Instruction::partition(child, folder_path.join(&child.name))
                                     } else {
+                                        if is_empty_service(child) {
+                                            return None;
+                                        }
                                         let (extension, _) =
                                             serialize_instance_model(self.tree, *child_id)?;
                                         let filename =
