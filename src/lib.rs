@@ -314,81 +314,80 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
         for (child_index, child_id) in instance.children().iter().enumerate() {
             let child = self.tree.get_by_ref(*child_id).expect("got fake child id?");
 
-            let (mut instructions_to_create_base, path) = if child.class == "StarterPlayer"
-                && has_scripts.get(child_id) == Some(&true)
-            {
-                // We can't respect StarterPlayer as a service, because then Rojo
-                // tries to delete StarterPlayerScripts and whatnot, which is not valid.
-                let folder_path: Cow<'a, Path> = Cow::Owned(self.path.join(&child.name));
-                let mut instructions = Vec::new();
-                instructions.push(Instruction::CreateFolder {
-                    folder: folder_path.clone(),
-                });
+            let (mut instructions_to_create_base, path) =
+                if child.class == "StarterPlayer" && has_scripts.get(child_id) == Some(&true) {
+                    // We can't respect StarterPlayer as a service, because then Rojo
+                    // tries to delete StarterPlayerScripts and whatnot, which is not valid.
+                    let folder_path: Cow<'a, Path> = Cow::Owned(self.path.join(&child.name));
+                    let mut instructions = Vec::new();
+                    instructions.push(Instruction::CreateFolder {
+                        folder: folder_path.clone(),
+                    });
 
-                instructions.push(Instruction::AddToTree {
-                    name: child.name.clone(),
-                    partition: TreePartition {
-                        class_name: Some(child.class.to_string()),
-                        children: child
-                            .children()
-                            .iter()
-                            .enumerate()
-                            .filter_map(|(index, child_id)| {
-                                let child = self.tree.get_by_ref(*child_id).unwrap();
-                                let partition = if has_scripts.get(child_id) == Some(&true) {
-                                    Instruction::partition(child, folder_path.join(&child.name))
-                                } else {
-                                    if is_empty_service(child) {
-                                        return None;
-                                    }
-                                    let (extension, _) =
-                                        serialize_instance_model(self.tree, *child_id)?;
-                                    let filename =
-                                        safe_model_filename(index, &child.name, extension);
-                                    Instruction::model_partition(folder_path.join(filename))
-                                };
-                                Some((child.name.clone(), partition))
-                            })
-                            .collect(),
-                        ignore_unknown_instances: true,
-                        path: None,
-                        properties: properties_for_instance(child),
-                    },
-                });
-                (instructions, folder_path)
-            } else {
-                match repr_instance(self.path, child, has_scripts) {
-                    Some((instructions_to_create_base, path)) => {
-                        (instructions_to_create_base, path)
-                    }
-                    None => {
-                        if is_empty_service(child) {
-                            continue;
+                    instructions.push(Instruction::AddToTree {
+                        name: child.name.clone(),
+                        partition: TreePartition {
+                            class_name: Some(child.class.to_string()),
+                            children: child
+                                .children()
+                                .iter()
+                                .enumerate()
+                                .filter_map(|(index, child_id)| {
+                                    let child = self.tree.get_by_ref(*child_id).unwrap();
+                                    let partition = if has_scripts.get(child_id) == Some(&true) {
+                                        Instruction::partition(child, folder_path.join(&child.name))
+                                    } else {
+                                        if is_empty_service(child) {
+                                            return None;
+                                        }
+                                        let (extension, _) =
+                                            serialize_instance_model(self.tree, *child_id)?;
+                                        let filename =
+                                            safe_model_filename(index, &child.name, extension);
+                                        Instruction::model_partition(folder_path.join(filename))
+                                    };
+                                    Some((child.name.clone(), partition))
+                                })
+                                .collect(),
+                            ignore_unknown_instances: true,
+                            path: None,
+                            properties: properties_for_instance(child),
+                        },
+                    });
+                    (instructions, folder_path)
+                } else {
+                    match repr_instance(self.path, child, has_scripts) {
+                        Some((instructions_to_create_base, path)) => {
+                            (instructions_to_create_base, path)
                         }
-                        let Some((extension, contents)) =
-                            serialize_instance_model(self.tree, *child_id)
-                        else {
-                            continue;
-                        };
-                        let filename = safe_model_filename(child_index, &child.name, extension);
-                        if self.path.as_os_str().is_empty() {
+                        None => {
+                            if is_empty_service(child) {
+                                continue;
+                            }
+                            let Some((extension, contents)) =
+                                serialize_instance_model(self.tree, *child_id)
+                            else {
+                                continue;
+                            };
+                            let filename = safe_model_filename(child_index, &child.name, extension);
+                            if self.path.as_os_str().is_empty() {
+                                self.instruction_reader
+                                    .read_instruction(Instruction::AddToTree {
+                                        name: child.name.clone(),
+                                        partition: Instruction::model_partition(PathBuf::from(
+                                            filename.as_str(),
+                                        )),
+                                    });
+                            }
                             self.instruction_reader
-                                .read_instruction(Instruction::AddToTree {
-                                    name: child.name.clone(),
-                                    partition: Instruction::model_partition(PathBuf::from(
-                                        filename.as_str(),
-                                    )),
+                                .read_instruction(Instruction::CreateFile {
+                                    filename: Cow::Owned(self.path.join(filename)),
+                                    contents: Cow::Owned(contents),
                                 });
+                            continue;
                         }
-                        self.instruction_reader
-                            .read_instruction(Instruction::CreateFile {
-                                filename: Cow::Owned(self.path.join(filename)),
-                                contents: Cow::Owned(contents),
-                            });
-                        continue;
                     }
-                }
-            };
+                };
 
             // A model file can have a Folder directly under its DataModel root,
             // rather than under a Roblox service. Such folders still need an
