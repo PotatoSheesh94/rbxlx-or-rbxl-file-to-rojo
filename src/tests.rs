@@ -1069,7 +1069,6 @@ fn exported_model_preserves_mesh_texture_decal_particle_and_animation_assets() {
     }
 }
 
-
 #[test]
 fn duplicate_starter_player_children_are_grouped_without_losing_instances() {
     let source = r#"
@@ -1103,8 +1102,8 @@ fn duplicate_starter_player_children_are_grouped_without_losing_instances() {
           </Item>
         </roblox>
     "#;
-    let tree =
-        rbx_xml::from_str_default(source).expect("could not decode duplicate StarterPlayer fixture");
+    let tree = rbx_xml::from_str_default(source)
+        .expect("could not decode duplicate StarterPlayer fixture");
 
     let mut captured = CapturedFiles::default();
     process_instructions(&tree, &mut captured);
