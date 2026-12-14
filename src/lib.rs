@@ -371,6 +371,7 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
                     folder: folder_path.clone(),
                 }];
                 let mut child_partitions = BTreeMap::new();
+                let mut handled_duplicate_names = HashSet::new();
                 let mut duplicate_groups = HashMap::<String, Vec<(usize, Ref)>>::new();
                 for (index, child_ref) in child.children().iter().enumerate() {
                     let child_instance = self.tree.get_by_ref(*child_ref).unwrap();
@@ -386,7 +387,7 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
                         .get(&child_instance.name)
                         .filter(|group| group.len() > 1)
                     {
-                        if child_partitions.contains_key(&child_instance.name) {
+                        if !handled_duplicate_names.insert(child_instance.name.clone()) {
                             continue;
                         }
 
