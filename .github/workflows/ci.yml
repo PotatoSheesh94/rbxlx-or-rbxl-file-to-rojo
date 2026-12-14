@@ -108,11 +108,15 @@ jobs:
       - name: Convert fixtures and build with Rojo
         run: |
           set -euo pipefail
-          for fixture in baseplate sword line-runner folders-with-scripts script-descendant-tests; do
+          found_fixture=false
+          for source in test-files/*/source.rbxmx; do
+            [[ -f "$source" ]] || continue
+            found_fixture=true
+            fixture="$(basename "$(dirname "$source")")"
             echo "Testing fixture: $fixture"
             output="$RUNNER_TEMP/rojo-integration/$fixture"
             mkdir -p "$output"
-            ./target/release/rbxlx-to-rojo "test-files/$fixture/source.rbxmx" "$output"
+            ./target/release/rbxlx-to-rojo "$source" "$output"
             project="$output/source/default.project.json"
             test -s "$project"
             if ! rojo build "$project" --output "$RUNNER_TEMP/$fixture.rbxl"; then
@@ -170,6 +174,10 @@ jobs:
             fi
             test -s "$RUNNER_TEMP/$fixture.rbxl"
           done
+          if [[ "$found_fixture" != true ]]; then
+            echo "No test-files/*/source.rbxmx fixtures were found."
+            exit 1
+          fi
 
   build:
     name: Build (${{ matrix.os }})
