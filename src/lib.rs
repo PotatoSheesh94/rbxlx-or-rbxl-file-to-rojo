@@ -98,8 +98,7 @@ fn repr_instance<'a>(
                         contents: Cow::Owned(
                             serde_json::to_string_pretty(&meta)
                                 .expect("couldn't serialize script meta")
-                                .into_bytes()
-                                .into(),
+                                .into_bytes(),
                         ),
                     });
                 }
