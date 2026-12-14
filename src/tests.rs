@@ -996,3 +996,65 @@ fn script_with_only_non_script_children_keeps_their_parent_hierarchy() {
     assert!(script_folder.files.contains_key("init.meta.json"));
     assert!(script_folder.files.contains_key("0000_Model.rbxm"));
 }
+
+
+#[test]
+fn exported_model_preserves_mesh_texture_decal_particle_and_animation_assets() {
+    fn find_descendant<'a>(
+        tree: &'a WeakDom,
+        parent: &'a rbx_dom_weak::Instance,
+        name: &str,
+    ) -> Option<&'a rbx_dom_weak::Instance> {
+        for child_ref in parent.children() {
+            let child = tree.get_by_ref(*child_ref)?;
+            if child.name == name {
+                return Some(child);
+            }
+            if let Some(found) = find_descendant(tree, child, name) {
+                return Some(found);
+            }
+        }
+        None
+    }
+
+    let source = fs::read_to_string("test-files/asset-preservation/source.rbxmx")
+        .expect("could not read asset preservation fixture");
+    let tree = rbx_xml::from_str_default(&source)
+        .expect("could not decode asset preservation fixture");
+
+    let mut captured = CapturedFiles::default();
+    process_instructions(&tree, &mut captured);
+
+    let model_bytes = captured
+        .files
+        .get("0000_AssetPreservation.rbxm")
+        .expect("asset-bearing model was not exported as a binary model");
+    let exported = rbx_binary::from_reader(model_bytes.as_slice())
+        .expect("exported asset-bearing model could not be decoded");
+    let model_ref = exported.root().children()[0];
+    let model = exported
+        .get_by_ref(model_ref)
+        .expect("exported AssetPreservation Model was missing");
+
+    let cases = [
+        ("Geometry", "MeshId", "rbxassetid://1234567890"),
+        ("Geometry", "TextureId", "rbxassetid://2345678901"),
+        ("SurfaceDecal", "Texture", "rbxasset://textures/SpawnLocation.png"),
+        (
+            "Sparkles",
+            "Texture",
+            "rbxasset://textures/particles/sparkles_main.dds",
+        ),
+        ("WalkCycle", "AnimationId", "rbxassetid://3456789012"),
+    ];
+
+    for (instance_name, property_name, expected_uri) in cases {
+        let instance = find_descendant(&exported, model, instance_name)
+            .unwrap_or_else(|| panic!("exported {instance_name} instance was missing"));
+        assert_eq!(
+            instance.properties.get(&rbx_dom_weak::ustr(property_name)),
+            Some(&Variant::Content(Content::from_uri(expected_uri))),
+            "asset property {property_name} on {instance_name} was not preserved"
+        );
+    }
+}
