@@ -997,7 +997,6 @@ fn script_with_only_non_script_children_keeps_their_parent_hierarchy() {
     assert!(script_folder.files.contains_key("0000_Model.rbxm"));
 }
 
-
 #[test]
 fn exported_model_preserves_mesh_texture_decal_particle_and_animation_assets() {
     fn find_descendant<'a>(
