@@ -613,7 +613,10 @@ fn script_with_only_non_script_children_keeps_their_parent_hierarchy() {
         .expect("top-level script folder was not mounted");
     assert_eq!(partition.class_name.as_deref(), Some("ModuleScript"));
     assert_eq!(
-        partition.path.as_ref().map(|path| path.to_string_lossy().into_owned()),
+        partition
+            .path
+            .as_ref()
+            .map(|path| path.to_string_lossy().into_owned()),
         Some("ModuleScript".to_owned())
     );
 
