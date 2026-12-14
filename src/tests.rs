@@ -86,13 +86,87 @@ fn meta_json_equal(left: &str, right: &str) -> bool {
     left == right
 }
 
+fn legacy_script_folder_name(name: &str) -> Option<&str> {
+    name.strip_suffix(".server.lua")
+        .or_else(|| name.strip_suffix(".client.lua"))
+        .or_else(|| name.strip_suffix(".lua"))
+        .or_else(|| name.strip_suffix(".meta.json"))
+}
+
+fn script_folder_matches_legacy(
+    folder_name: &str,
+    folder_file: &VirtualFile,
+    legacy_files: &BTreeMap<String, VirtualFile>,
+) -> bool {
+    let VirtualFileContents::Vfs(folder) = &folder_file.contents else {
+        return false;
+    };
+
+    let script_matches = [
+        (".server.lua", "init.server.lua"),
+        (".client.lua", "init.client.lua"),
+        (".lua", "init.lua"),
+    ]
+    .iter()
+    .any(|(suffix, init_name)| {
+        let legacy_name = format!("{folder_name}{suffix}");
+        let Some(VirtualFile {
+            contents: VirtualFileContents::Bytes(expected),
+        }) = legacy_files.get(&legacy_name)
+        else {
+            return false;
+        };
+        let Some(VirtualFile {
+            contents: VirtualFileContents::Bytes(actual),
+        }) = folder.files.get(*init_name)
+        else {
+            return false;
+        };
+        expected == actual
+    });
+
+    if !script_matches {
+        return false;
+    }
+
+    if let Some(VirtualFile {
+        contents: VirtualFileContents::Bytes(expected_meta),
+    }) = legacy_files.get(&format!("{folder_name}.meta.json"))
+    {
+        let Some(VirtualFile {
+            contents: VirtualFileContents::Bytes(actual_meta),
+        }) = folder.files.get("init.meta.json")
+        else {
+            return false;
+        };
+        if !meta_json_equal(expected_meta, actual_meta) {
+            return false;
+        }
+    }
+
+    folder.tree.is_empty()
+        && folder.files.keys().all(|name| {
+            matches!(
+                name.as_str(),
+                "init.lua" | "init.server.lua" | "init.client.lua" | "init.meta.json"
+            ) || name.ends_with(".rbxm")
+                || name.ends_with(".rbxmx")
+        })
+}
+
 fn virtual_files_equal(
     left: &BTreeMap<String, VirtualFile>,
     right: &BTreeMap<String, VirtualFile>,
 ) -> bool {
     left.iter().all(|(name, left_file)| {
         let Some(right_file) = right.get(name) else {
-            return false;
+            let Some(folder_name) = legacy_script_folder_name(name) else {
+                return false;
+            };
+            let Some(folder_file) = right.get(folder_name) else {
+                return false;
+            };
+            return script_folder_matches_legacy(folder_name, folder_file, left);
         };
         match (&left_file.contents, &right_file.contents) {
             (VirtualFileContents::Bytes(left), VirtualFileContents::Bytes(right))
@@ -119,6 +193,9 @@ fn virtual_files_equal(
             || name.ends_with(".meta.json")
             || name.ends_with(".rbxm")
             || name.ends_with(".rbxmx")
+            || right
+                .get(name)
+                .is_some_and(|folder| script_folder_matches_legacy(name, folder, left))
     })
 }
 
