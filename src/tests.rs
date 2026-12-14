@@ -3,7 +3,7 @@ use log::info;
 use pretty_assertions::assert_eq;
 use rbx_dom_weak::{
     InstanceBuilder, WeakDom,
-    types::{Attributes, Enum, SecurityCapabilities, Tags, Variant, Vector3},
+    types::{Attributes, Content, Enum, SecurityCapabilities, Tags, Variant, Vector3},
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -563,6 +563,52 @@ fn properties_are_serialized_in_rojo_variant_format() {
         Some(&serde_json::json!({"Float32": 0.25}))
     );
     assert!(!properties.contains_key("Name"));
+}
+
+#[test]
+fn content_properties_use_rojo_string_format_and_omit_unrepresentable_values() {
+    let object_ref = rbx_dom_weak::types::Ref::some(0x5678);
+    let tree = WeakDom::new(
+        InstanceBuilder::new("DataModel").with_child(
+            InstanceBuilder::new("Folder")
+                .with_name("ContentFolder")
+                .with_property(
+                    "Image",
+                    Variant::Content(Content::from_uri("rbxassetid://123456")),
+                )
+                .with_property("EmptyContent", Variant::Content(Content::none()))
+                .with_property(
+                    "ObjectContent",
+                    Variant::Content(Content::from_referent(object_ref)),
+                )
+                .with_property(
+                    "LegacyContentId",
+                    Variant::ContentId("rbxassetid://654321".into()),
+                ),
+        ),
+    );
+    let instance_ref = tree.root().children()[0];
+    let instance = tree
+        .get_by_ref(instance_ref)
+        .expect("Content Folder instance was missing");
+
+    let properties = properties_for_instance(instance);
+    assert_eq!(
+        properties.get("Image"),
+        Some(&serde_json::json!({"Content": "rbxassetid://123456"}))
+    );
+    assert!(
+        !properties.contains_key("EmptyContent"),
+        "empty Content values must not be emitted"
+    );
+    assert!(
+        !properties.contains_key("ObjectContent"),
+        "object-backed Content values need reference remapping and must not be emitted raw"
+    );
+    assert!(
+        !properties.contains_key("LegacyContentId"),
+        "legacy ContentId is not a Rojo project property type"
+    );
 }
 
 #[test]
