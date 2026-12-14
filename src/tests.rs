@@ -571,9 +571,11 @@ fn attributes_are_serialized_in_rojo_explicit_property_format() {
         .with("Offset", Vector3::new(1.0, 2.0, 3.0))
         .with("UnsupportedInteger", 7_i32);
     let tree = WeakDom::new(
-        InstanceBuilder::new("Folder")
-            .with_name("AttributedFolder")
-            .with_property("Attributes", Variant::Attributes(attributes)),
+        InstanceBuilder::new("DataModel").with_child(
+            InstanceBuilder::new("Folder")
+                .with_name("AttributedFolder")
+                .with_property("Attributes", Variant::Attributes(attributes)),
+        ),
     );
     let instance_ref = tree.root().children()[0];
     let instance = tree
