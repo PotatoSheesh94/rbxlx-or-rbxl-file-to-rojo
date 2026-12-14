@@ -352,6 +352,7 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
                             path: None,
                             properties: properties_for_instance(child),
                         },
+                    },
                     ];
                     (instructions, folder_path)
                 } else {
