@@ -50,11 +50,18 @@ The upstream maintainers have stated in #670 that `rbx-dom` is not intended to b
 
 ## Conversion scope
 
-The converter exports script-bearing hierarchies into a Rojo project. For represented instances, it preserves serializable property values in Rojo project and meta files using Rojo's native Variant representation. Script source is exported as Lua files.
+The converter exports script source as Lua files and non-script-only instance branches as standalone Roblox model files. Binary `.rbxm` output is preferred, with XML `.rbxmx` as a fallback when binary serialization cannot represent a branch. Top-level model files are explicitly mounted in `default.project.json`, while nested model files are placed inside their parent source folders.
 
-Properties that require referent remapping or specialized handling, including object references, shared strings, attributes, and asset content maps, are currently omitted. Instances outside script-bearing hierarchies are not exported. GUI hierarchies are represented only when they contain scripts. Meshes, textures, and complete terrain data are not exported as standalone Rojo assets.
+For instances represented by Rojo project and meta files, serializable property values are preserved using Rojo's native Variant representation. Standalone model files retain their serialized instance subtrees and supported embedded assets. This allows non-script content such as Parts, GUI objects, meshes, textures, and terrain to remain in the generated project when the Roblox serializers support it.
 
-This is not a complete Roblox Studio place importer. Inspect the generated project before using it as a replacement for the original place or model.
+Some limitations remain:
+- Empty Roblox services are omitted.
+- Non-script children directly under a Script, LocalScript, or ModuleScript with no script-bearing descendants are not exported. Those scripts are still emitted as flat Lua files.
+- Script-instance properties that require referent remapping or specialized Rojo metadata, including object references, shared strings, attributes, and asset content maps, are omitted from meta files.
+- References that cross separately exported model branches may not resolve.
+- A subtree that cannot be encoded by either the binary or XML serializer is skipped with a warning.
+
+This is not a perfect round-trip replacement for Roblox Studio. Inspect the generated project and compare it with the original place or model before using it.
 
 ## License
 
