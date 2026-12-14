@@ -50,7 +50,11 @@ The upstream maintainers have stated in #670 that `rbx-dom` is not intended to b
 
 ## Conversion scope
 
-This is a script-focused converter, not a complete Roblox Studio place importer. It exports script-bearing hierarchies into a Rojo project. It does not guarantee preservation of every non-script instance, property, GUI, mesh, texture, object reference, or terrain feature.
+The converter exports script-bearing hierarchies into a Rojo project. For represented instances, it preserves serializable property values in Rojo project and meta files using Rojo's native Variant representation. Script source is exported as Lua files.
+
+Properties that require referent remapping or specialized handling, including object references, shared strings, attributes, and asset content maps, are currently omitted. Instances outside script-bearing hierarchies are not exported. GUI hierarchies are represented only when they contain scripts. Meshes, textures, and complete terrain data are not exported as standalone Rojo assets.
+
+This is not a complete Roblox Studio place importer. Inspect the generated project before using it as a replacement for the original place or model.
 
 ## License
 
