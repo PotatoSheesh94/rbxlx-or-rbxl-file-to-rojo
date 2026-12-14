@@ -4,18 +4,13 @@
     <Properties>
       <string name="Name">AssetPreservation</string>
     </Properties>
-    <Item class="Part" referent="RBX1">
+    <Item class="MeshPart" referent="RBX1">
       <Properties>
-        <string name="Name">MeshCarrier</string>
+        <string name="Name">Geometry</string>
         <bool name="Anchored">true</bool>
+        <Content name="MeshId"><url>rbxassetid://1234567890</url></Content>
+        <Content name="TextureID"><url>rbxassetid://2345678901</url></Content>
       </Properties>
-      <Item class="SpecialMesh" referent="RBX2">
-        <Properties>
-          <string name="Name">Geometry</string>
-          <Content name="MeshId"><url>rbxassetid://1234567890</url></Content>
-          <Content name="TextureId"><url>rbxassetid://2345678901</url></Content>
-        </Properties>
-      </Item>
       <Item class="Decal" referent="RBX3">
         <Properties>
           <string name="Name">SurfaceDecal</string>
