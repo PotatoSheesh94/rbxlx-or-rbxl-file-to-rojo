@@ -405,13 +405,52 @@ fn check_has_scripts(
     result
 }
 
-fn collect_instance_refs(tree: &WeakDom, instance_ref: Ref, refs: &mut Vec<Ref>) {
-    refs.push(instance_ref);
+fn clone_instance_builder(tree: &WeakDom, instance_ref: Ref) -> InstanceBuilder {
     let instance = tree
         .get_by_ref(instance_ref)
-        .expect("collected instance referent was missing");
+        .expect("source instance referent was missing");
+    let mut builder = InstanceBuilder::new(instance.class.to_string())
+        .with_name(instance.name.clone())
+        .with_referent(instance.referent())
+        .with_properties(
+            instance
+                .properties
+                .iter()
+                .map(|(name, value)| (name.to_string(), value.clone())),
+        );
+
     for child_ref in instance.children() {
-        collect_instance_refs(tree, *child_ref, refs);
+        builder = builder.with_child(clone_instance_builder(tree, *child_ref));
+    }
+
+    builder
+}
+
+fn collect_instance_ids(
+    tree: &WeakDom,
+    instance_ref: Ref,
+    path: String,
+    ids: &mut HashMap<Ref, String>,
+) {
+    let instance = tree
+        .get_by_ref(instance_ref)
+        .expect("instance referent was missing while generating IDs");
+
+    if !path.is_empty() {
+        ids.insert(instance_ref, format!("rbxlx-to-rojo-{path}"));
+    }
+
+    for (index, child_ref) in instance.children().iter().enumerate() {
+        let child = tree
+            .get_by_ref(*child_ref)
+            .expect("child instance referent was missing while generating IDs");
+        let segment = format!("{}:{}[{index}]", child.class, child.name);
+        let child_path = if path.is_empty() {
+            segment
+        } else {
+            format!("{path}/{segment}")
+        };
+        collect_instance_ids(tree, *child_ref, child_path, ids);
     }
 }
 
@@ -419,26 +458,43 @@ fn collect_instance_refs(tree: &WeakDom, instance_ref: Ref, refs: &mut Vec<Ref>)
 /// Rojo 7.5+ resolves a source's Rojo_Target_<Property> attribute against the
 /// target instance's Rojo_Id attribute.
 fn prepare_rojo_references(tree: &mut WeakDom) {
-    let mut instance_refs = Vec::new();
-    collect_instance_refs(tree, tree.root_ref(), &mut instance_refs);
+    let root_ref = tree.root_ref();
+    let mut instance_ids = HashMap::new();
+    collect_instance_ids(tree, root_ref, String::new(), &mut instance_ids);
 
     let mut references = Vec::new();
-    for source_ref in &instance_refs {
+    for source_ref in instance_ids.keys() {
         let source = tree
             .get_by_ref(*source_ref)
             .expect("source instance referent was missing");
         for (property_name, value) in &source.properties {
             if let Variant::Ref(target_ref) = value {
-                if !target_ref.is_none() && tree.get_by_ref(*target_ref).is_some() {
-                    references.push((*source_ref, property_name.to_string(), *target_ref));
-                }
+                let target = if !target_ref.is_none()
+                    && *target_ref != root_ref
+                    && tree.get_by_ref(*target_ref).is_some()
+                {
+                    Some(*target_ref)
+                } else {
+                    None
+                };
+                references.push((*source_ref, property_name.to_string(), target));
             }
         }
     }
 
     let target_ids: HashMap<Ref, String> = references
         .iter()
-        .map(|(_, _, target_ref)| (*target_ref, format!("rbxlx-to-rojo-{}", target_ref)))
+        .filter_map(|(_, _, target_ref)| {
+            target_ref.map(|target_ref| {
+                (
+                    target_ref,
+                    instance_ids
+                        .get(&target_ref)
+                        .expect("reference target did not receive a stable ID")
+                        .clone(),
+                )
+            })
+        })
         .collect();
 
     for (target_ref, target_id) in &target_ids {
@@ -456,24 +512,26 @@ fn prepare_rojo_references(tree: &mut WeakDom) {
     }
 
     for (source_ref, property_name, target_ref) in references {
-        let target_id = target_ids
-            .get(&target_ref)
-            .expect("reference target did not receive a Rojo ID")
-            .clone();
         let source = tree
             .get_by_ref_mut(source_ref)
             .expect("reference source disappeared during preparation");
-        let mut attributes = match source.properties.get(&Ustr::from("Attributes")) {
-            Some(Variant::Attributes(attributes)) => attributes.clone(),
-            _ => Attributes::new(),
-        };
-        attributes.insert(
-            format!("Rojo_Target_{property_name}"),
-            Variant::String(target_id),
-        );
-        source
-            .properties
-            .insert(Ustr::from("Attributes"), Variant::Attributes(attributes));
+        if let Some(target_ref) = target_ref {
+            let target_id = target_ids
+                .get(&target_ref)
+                .expect("reference target did not receive a Rojo ID")
+                .clone();
+            let mut attributes = match source.properties.get(&Ustr::from("Attributes")) {
+                Some(Variant::Attributes(attributes)) => attributes.clone(),
+                _ => Attributes::new(),
+            };
+            attributes.insert(
+                format!("Rojo_Target_{property_name}"),
+                Variant::String(target_id),
+            );
+            source
+                .properties
+                .insert(Ustr::from("Attributes"), Variant::Attributes(attributes));
+        }
         source
             .properties
             .remove(&Ustr::from(property_name.as_str()));
@@ -481,14 +539,9 @@ fn prepare_rojo_references(tree: &mut WeakDom) {
 }
 
 pub fn process_instructions(tree: &WeakDom, instruction_reader: &mut dyn InstructionReader) {
-    // Clone every top-level subtree together so rbx-dom can preserve references
-    // between branches before they are converted into separate model files.
-    let mut working_tree = WeakDom::new(InstanceBuilder::new("DataModel"));
-    let cloned_roots = tree.clone_multiple_into_external(tree.root().children(), &mut working_tree);
-    let working_root = working_tree.root_ref();
-    for cloned_root in cloned_roots {
-        working_tree.transfer_within(cloned_root, working_root);
-    }
+    // Rebuild the tree with its original referents so generated reference IDs
+    // remain stable across equivalent XML and binary conversions.
+    let mut working_tree = WeakDom::new(clone_instance_builder(tree, tree.root_ref()));
     prepare_rojo_references(&mut working_tree);
 
     let root = working_tree.root_ref();
