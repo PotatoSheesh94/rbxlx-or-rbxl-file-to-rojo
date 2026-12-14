@@ -20,6 +20,7 @@
 - Document upstream parser allocation reports and the upstream maintainers' position that the parser is not intended to be hardened against malicious input.
 - Emit actionable warnings for omitted unsupported Roblox properties and attribute values, including the affected instance and property name.
 - Make the Rojo 7.7.1 integration job automatically build every checked-in XML fixture, so newly added compatibility cases are tested without editing the workflow.
+- Add a complex Tool hierarchy fixture covering a Handle, Attachment, nested client/server script folders, ModuleScripts, and a script-bearing Model. Verify XML/binary conversion parity and build the generated project with Rojo 7.7.1.
 
 ## 1.1.0
 
