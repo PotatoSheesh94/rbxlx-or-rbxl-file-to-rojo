@@ -84,8 +84,11 @@ impl<'a> Instruction<'a> {
     }
 
     pub fn partition(instance: &Instance, path: PathBuf) -> TreePartition {
+        // The mounted directory's init.meta.json or init script already
+        // determines its class. Duplicating $className in the project tree
+        // makes Rojo reject non-Folder instances such as Tools and Scripts.
         TreePartition {
-            class_name: Some(instance.class.to_string()),
+            class_name: None,
             children: BTreeMap::new(),
             ignore_unknown_instances: true,
             path: Some(path),
