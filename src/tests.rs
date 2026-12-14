@@ -355,17 +355,11 @@ fn properties_are_serialized_in_rojo_explicit_format() {
 
     assert_eq!(
         properties.get("Anchored"),
-        Some(&serde_json::json!({
-            "Type": "Bool",
-            "Value": true,
-        }))
+        Some(&serde_json::json!({"Bool": true}))
     );
     assert_eq!(
         properties.get("Transparency"),
-        Some(&serde_json::json!({
-            "Type": "Float32",
-            "Value": 0.25,
-        }))
+        Some(&serde_json::json!({"Float32": 0.25}))
     );
     assert!(!properties.contains_key("Name"));
 }
@@ -398,10 +392,7 @@ fn conversion_preserves_supported_instance_properties() {
         .expect("Folder missing from Rojo tree");
     assert_eq!(
         folder_partition.properties.get("Archivable"),
-        Some(&serde_json::json!({
-            "Type": "Bool",
-            "Value": false,
-        }))
+        Some(&serde_json::json!({"Bool": false}))
     );
 
     let folder = match &output
@@ -425,7 +416,7 @@ fn conversion_preserves_supported_instance_properties() {
     };
     assert_eq!(
         folder_meta["properties"]["Archivable"],
-        serde_json::json!({"Type": "Bool", "Value": false})
+        serde_json::json!({"Bool": false})
     );
 
     let script_meta = match &folder
@@ -440,6 +431,6 @@ fn conversion_preserves_supported_instance_properties() {
     };
     assert_eq!(
         script_meta["properties"]["Disabled"],
-        serde_json::json!({"Type": "Bool", "Value": true})
+        serde_json::json!({"Bool": true})
     );
 }
