@@ -128,19 +128,13 @@ pub fn properties_for_instance(instance: &Instance) -> BTreeMap<String, serde_js
         let Ok(encoded) = serde_json::to_value(value) else {
             continue;
         };
-        let Some((type_name, property_value)) =
-            encoded.as_object().and_then(|object| object.iter().next())
-        else {
+        if !encoded.is_object() {
             continue;
-        };
+        }
 
-        properties.insert(
-            name.to_owned(),
-            serde_json::json!({
-                "Type": type_name,
-                "Value": property_value,
-            }),
-        );
+        // Rojo's current Variant format uses serde's externally tagged enum
+        // representation, for example {"Bool": true} or {"Vector3": [1, 2, 3]}.
+        properties.insert(name.to_owned(), encoded);
     }
 
     properties
