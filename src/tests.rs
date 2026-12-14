@@ -3,7 +3,7 @@ use log::info;
 use pretty_assertions::assert_eq;
 use rbx_dom_weak::{
     InstanceBuilder, WeakDom,
-    types::{Attributes, SecurityCapabilities, Tags, Variant, Vector3},
+    types::{Attributes, Enum, SecurityCapabilities, Tags, Variant, Vector3},
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -572,6 +572,7 @@ fn attributes_are_serialized_in_rojo_explicit_property_format() {
         .with("DisplayName", "Test object")
         .with("Health", 125.5_f64)
         .with("Offset", Vector3::new(1.0, 2.0, 3.0))
+        .with("Mode", Variant::Enum(Enum::from_u32(5)))
         .with("UnsupportedInteger", 7_i32);
     let tree = WeakDom::new(
         InstanceBuilder::new("DataModel").with_child(
@@ -606,7 +607,8 @@ fn attributes_are_serialized_in_rojo_explicit_property_format() {
                 "Enabled": {"Bool": true},
                 "DisplayName": {"String": "Test object"},
                 "Health": {"Float64": 125.5},
-                "Offset": {"Vector3": [1.0, 2.0, 3.0]}
+                "Offset": {"Vector3": [1.0, 2.0, 3.0]},
+                "Mode": {"Enum": 5}
             }
         }))
     );
