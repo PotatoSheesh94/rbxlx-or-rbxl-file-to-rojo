@@ -9,6 +9,8 @@
 - Ensure top-level folders in exported Roblox models are included in the Rojo project tree, with regression fixtures for nested script hierarchies.
 - Make Linux GTK dependency installation resilient to unavailable optional Microsoft package mirrors.
 - Preserve Rojo v7-supported Roblox instance properties in project tree and meta files using an explicit Variant allowlist, with regression coverage for folder and script properties. Unsupported or unmapped Variant types are omitted rather than generating invalid project data.
+- Convert URI-backed modern Roblox `Content` properties into Rojo's documented string representation, omit unrepresentable object/empty content and legacy `ContentId` values, and add regression coverage.
+- Add a pinned Rojo 7.7.1 integration job that converts representative checked-in Roblox fixtures and verifies each generated project with `rojo build`.
 - Preserve Rojo-supported Roblox instance attributes through the explicit `Attributes` property format, filtering unsupported attribute types individually. Regression coverage includes Bool, String, Float64, Vector3, and unsupported Int32 values.
 - Preserve CollectionService tags through Rojo's explicit `Tags` property format, with regression coverage for multiple tags.
 - Remap object references across separately exported model files using Rojo 7.5+'s `Rojo_Id` and `Rojo_Target_<Property>` attribute convention, with a cross-service regression fixture.
