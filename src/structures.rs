@@ -100,7 +100,10 @@ pub fn properties_for_instance(instance: &Instance) -> BTreeMap<String, serde_js
 
     for (name, value) in &instance.properties {
         let name = name.as_str();
-        if matches!(name, "Name" | "Source" | "Tags" | "ScriptGuid" | "LinkedSource") {
+        if matches!(
+            name,
+            "Name" | "Source" | "Tags" | "ScriptGuid" | "LinkedSource"
+        ) {
             continue;
         }
 
@@ -125,9 +128,8 @@ pub fn properties_for_instance(instance: &Instance) -> BTreeMap<String, serde_js
         let Ok(encoded) = serde_json::to_value(value) else {
             continue;
         };
-        let Some((type_name, property_value)) = encoded
-            .as_object()
-            .and_then(|object| object.iter().next())
+        let Some((type_name, property_value)) =
+            encoded.as_object().and_then(|object| object.iter().next())
         else {
             continue;
         };
