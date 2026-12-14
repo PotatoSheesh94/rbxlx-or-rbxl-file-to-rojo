@@ -115,7 +115,11 @@ jobs:
             ./target/release/rbxlx-to-rojo "test-files/$fixture/source.rbxmx" "$output"
             project="$output/source/default.project.json"
             test -s "$project"
-            rojo build "$project" --output "$RUNNER_TEMP/$fixture.rbxl"
+            if ! rojo build "$project" --output "$RUNNER_TEMP/$fixture.rbxl"; then
+              echo "Generated project JSON for $fixture:"
+              cat "$project"
+              exit 1
+            fi
             test -s "$RUNNER_TEMP/$fixture.rbxl"
           done
 
