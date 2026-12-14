@@ -1037,7 +1037,7 @@ fn exported_model_preserves_mesh_texture_decal_particle_and_animation_assets() {
 
     let cases = [
         ("Geometry", "MeshId", "rbxassetid://1234567890"),
-        ("Geometry", "TextureId", "rbxassetid://2345678901"),
+        ("Geometry", "TextureID", "rbxassetid://2345678901"),
         (
             "SurfaceDecal",
             "Texture",
