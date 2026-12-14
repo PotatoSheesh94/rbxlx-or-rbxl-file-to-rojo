@@ -10,6 +10,7 @@
         <string name="Name">TrainingHUD</string>
         <bool name="Enabled">true</bool>
         <int name="DisplayOrder">5</int>
+        <bool name="ResetOnSpawn">true</bool>
       </Properties>
       <Item class="Frame" referent="RBX2">
         <Properties>
@@ -55,12 +56,15 @@ end)]]></ProtectedString>
     <Item class="ScreenGui" referent="RBX8">
       <Properties>
         <string name="Name">Notifications</string>
+        <int name="DisplayOrder">0</int>
+        <bool name="Enabled">true</bool>
         <bool name="ResetOnSpawn">false</bool>
       </Properties>
       <Item class="TextLabel" referent="RBX9">
         <Properties>
           <string name="Name">NotificationText</string>
           <string name="Text">Ready</string>
+          <bool name="TextScaled">false</bool>
         </Properties>
         <Item class="LocalScript" referent="RBX10">
           <Properties>
@@ -128,11 +132,13 @@ return HUDController]]></ProtectedString>
         <Item class="Frame" referent="RBX21">
           <Properties>
             <string name="Name">SurfacePanel</string>
+            <float name="BackgroundTransparency">0</float>
           </Properties>
           <Item class="TextLabel" referent="RBX22">
             <Properties>
               <string name="Name">SurfaceTitle</string>
               <string name="Text">Information Board</string>
+              <bool name="TextScaled">false</bool>
             </Properties>
             <Item class="LocalScript" referent="RBX23">
               <Properties>
@@ -152,6 +158,7 @@ return HUDController]]></ProtectedString>
           <Properties>
             <string name="Name">NameText</string>
             <string name="Text">Training Display</string>
+            <bool name="TextScaled">false</bool>
           </Properties>
           <Item class="LocalScript" referent="RBX26">
             <Properties>
