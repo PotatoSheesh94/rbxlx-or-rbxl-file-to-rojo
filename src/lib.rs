@@ -367,41 +367,99 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
                 // We can't respect StarterPlayer as a service, because then Rojo
                 // tries to delete StarterPlayerScripts and whatnot, which is not valid.
                 let folder_path: Cow<'a, Path> = Cow::Owned(self.path.join(&child.name));
-                let instructions = vec![
-                    Instruction::CreateFolder {
-                        folder: folder_path.clone(),
+                let mut instructions = vec![Instruction::CreateFolder {
+                    folder: folder_path.clone(),
+                }];
+                let mut child_partitions = BTreeMap::new();
+                let mut duplicate_groups = HashMap::<String, Vec<(usize, Ref)>>::new();
+                for (index, child_ref) in child.children().iter().enumerate() {
+                    let child_instance = self.tree.get_by_ref(*child_ref).unwrap();
+                    duplicate_groups
+                        .entry(child_instance.name.clone())
+                        .or_default()
+                        .push((index, *child_ref));
+                }
+
+                for (index, child_ref) in child.children().iter().enumerate() {
+                    let child_instance = self.tree.get_by_ref(*child_ref).unwrap();
+                    if let Some(group) = duplicate_groups
+                        .get(&child_instance.name)
+                        .filter(|group| group.len() > 1)
+                    {
+                        if child_partitions.contains_key(&child_instance.name) {
+                            continue;
+                        }
+
+                        let base_name =
+                            format!("{}__DuplicateInstances", child_instance.name);
+                        let mut mount_name = base_name.clone();
+                        let mut suffix = 1;
+                        while child_partitions.contains_key(&mount_name) {
+                            mount_name = format!("{base_name}_{suffix}");
+                            suffix += 1;
+                        }
+
+                        let instance_refs: Vec<Ref> =
+                            group.iter().map(|(_, referent)| *referent).collect();
+                        let Some((extension, contents)) = serialize_duplicate_group_model(
+                            self.tree,
+                            &instance_refs,
+                            &mount_name,
+                        ) else {
+                            continue;
+                        };
+                        let filename = safe_model_filename(group[0].0, &mount_name, extension);
+                        child_partitions.insert(
+                            mount_name.clone(),
+                            Instruction::model_partition(folder_path.join(&filename)),
+                        );
+                        instructions.push(Instruction::CreateFile {
+                            filename: Cow::Owned(folder_path.join(filename)),
+                            contents: Cow::Owned(contents),
+                        });
+                        warn!(
+                            "Grouped {} StarterPlayer sibling instances named '{}' into '{}' because Rojo project trees require unique child names. Original instance names are preserved inside the grouped model.",
+                            group.len(),
+                            child_instance.name,
+                            mount_name
+                        );
+                        continue;
+                    }
+
+                    let partition = if has_scripts.get(child_ref) == Some(&true) {
+                        Instruction::partition(
+                            child_instance,
+                            folder_path.join(&child_instance.name),
+                        )
+                    } else {
+                        if is_empty_service(child_instance) {
+                            continue;
+                        }
+                        let Some((extension, contents)) =
+                            serialize_instance_model(self.tree, *child_ref)
+                        else {
+                            continue;
+                        };
+                        let filename = safe_model_filename(index, &child_instance.name, extension);
+                        instructions.push(Instruction::CreateFile {
+                            filename: Cow::Owned(folder_path.join(&filename)),
+                            contents: Cow::Owned(contents),
+                        });
+                        Instruction::model_partition(folder_path.join(filename))
+                    };
+                    child_partitions.insert(child_instance.name.clone(), partition);
+                }
+
+                instructions.push(Instruction::AddToTree {
+                    name: child.name.clone(),
+                    partition: TreePartition {
+                        class_name: Some(child.class.to_string()),
+                        children: child_partitions,
+                        ignore_unknown_instances: true,
+                        path: None,
+                        properties: properties_for_instance(child),
                     },
-                    Instruction::AddToTree {
-                        name: child.name.clone(),
-                        partition: TreePartition {
-                            class_name: Some(child.class.to_string()),
-                            children: child
-                                .children()
-                                .iter()
-                                .enumerate()
-                                .filter_map(|(index, child_id)| {
-                                    let child = self.tree.get_by_ref(*child_id).unwrap();
-                                    let partition = if has_scripts.get(child_id) == Some(&true) {
-                                        Instruction::partition(child, folder_path.join(&child.name))
-                                    } else {
-                                        if is_empty_service(child) {
-                                            return None;
-                                        }
-                                        let (extension, _) =
-                                            serialize_instance_model(self.tree, *child_id)?;
-                                        let filename =
-                                            safe_model_filename(index, &child.name, extension);
-                                        Instruction::model_partition(folder_path.join(filename))
-                                    };
-                                    Some((child.name.clone(), partition))
-                                })
-                                .collect(),
-                            ignore_unknown_instances: true,
-                            path: None,
-                            properties: properties_for_instance(child),
-                        },
-                    },
-                ];
+                });
                 (instructions, folder_path)
             } else {
                 match repr_instance(self.path, child, has_scripts) {
