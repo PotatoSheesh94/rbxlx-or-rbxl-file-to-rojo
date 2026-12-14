@@ -73,6 +73,52 @@ jobs:
       - name: Check declared minimum Rust version
         run: cargo check --locked --all-features
 
+  rojo-integration:
+    name: Rojo project integration (7.7.1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Linux dialog build dependencies
+        run: |
+          sudo apt-get update || {
+            echo "Optional Microsoft apt source unavailable; disabling it for this runner."
+            while IFS= read -r source; do
+              sudo mv "$source" "$source.disabled"
+            done < <(grep -rl "packages.microsoft.com" /etc/apt/sources.list.d 2>/dev/null || true)
+            sudo apt-get update
+          }
+          sudo apt-get install --yes libgtk-3-dev pkg-config unzip
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build converter
+        run: cargo build --locked --release --all-features
+      - name: Install pinned Rojo CLI
+        env:
+          ROJO_URL: https://github.com/rojo-rbx/rojo/releases/download/v7.7.1/rojo-7.7.1-linux-x86_64.zip
+          ROJO_SHA256: 00feb4fa0829a1dd72b49df2639da519a352bfe13cadcd83969e2ba2bb5693c4
+        run: |
+          curl --fail --location --retry 3 "$ROJO_URL" --output "$RUNNER_TEMP/rojo.zip"
+          echo "$ROJO_SHA256  $RUNNER_TEMP/rojo.zip" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/rojo"
+          unzip -q "$RUNNER_TEMP/rojo.zip" -d "$RUNNER_TEMP/rojo"
+          chmod +x "$RUNNER_TEMP/rojo/rojo"
+          echo "$RUNNER_TEMP/rojo" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/rojo/rojo" --version
+      - name: Convert fixtures and build with Rojo
+        run: |
+          set -euo pipefail
+          for fixture in baseplate sword line-runner folders-with-scripts script-descendant-tests; do
+            echo "Testing fixture: $fixture"
+            output="$RUNNER_TEMP/rojo-integration/$fixture"
+            mkdir -p "$output"
+            ./target/release/rbxlx-to-rojo "test-files/$fixture/source.rbxmx" "$output"
+            project="$output/source/default.project.json"
+            test -s "$project"
+            rojo build "$project" --output "$RUNNER_TEMP/$fixture.rbxl"
+            test -s "$RUNNER_TEMP/$fixture.rbxl"
+          done
+
   build:
     name: Build (${{ matrix.os }})
     needs: [test, msrv]
