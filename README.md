@@ -54,9 +54,10 @@ The converter exports script source as Lua files and non-script-only instance br
 
 For instances represented by Rojo project and meta files, serializable property values are preserved using Rojo's native Variant representation. Standalone model files retain their serialized instance subtrees and supported embedded assets. This allows non-script content such as Parts, GUI objects, meshes, textures, and terrain to remain in the generated project when the Roblox serializers support it.
 
+Script instances with descendants are represented as folders containing an `init.lua`, `init.server.lua`, or `init.client.lua` file, so their non-script children remain parented correctly.
+
 Some limitations remain:
 - Empty Roblox services are omitted.
-- Non-script children directly under a Script, LocalScript, or ModuleScript with no script-bearing descendants are not exported. Those scripts are still emitted as flat Lua files.
 - Script-instance properties that require referent remapping or specialized Rojo metadata, including object references, shared strings, attributes, and asset content maps, are omitted from meta files.
 - References that cross separately exported model branches may not resolve.
 - A subtree that cannot be encoded by either the binary or XML serializer is skipped with a warning.
