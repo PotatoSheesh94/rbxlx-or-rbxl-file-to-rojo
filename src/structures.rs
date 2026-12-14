@@ -1,4 +1,4 @@
-use rbx_dom_weak::Instance;
+use rbx_dom_weak::{Instance, types::Variant};
 use serde::{Deserialize, Serialize, Serializer};
 use std::{
     borrow::Cow,
@@ -37,9 +37,9 @@ pub struct TreePartition {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(serialize_with = "replace_backslashes")]
     pub path: Option<PathBuf>,
-    // #[serde(rename = "$properties")]
-    // #[serde(skip_serializing_if = "BTreeMap::is_empty")]
-    // pub properties: BTreeMap<String, RbxValue>,
+    #[serde(rename = "$properties")]
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub properties: BTreeMap<String, serde_json::Value>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
@@ -48,9 +48,9 @@ pub(crate) struct MetaFile {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub class_name: Option<String>,
 
-    // #[serde(rename = "properties")]
-    // #[serde(skip_serializing_if = "BTreeMap::is_empty")]
-    // pub properties: BTreeMap<String, RbxValue>,
+    #[serde(rename = "properties")]
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub properties: BTreeMap<String, serde_json::Value>,
     #[serde(rename = "ignoreUnknownInstances")]
     pub ignore_unknown_instances: bool,
 }
@@ -86,8 +86,60 @@ impl<'a> Instruction<'a> {
             children: BTreeMap::new(),
             ignore_unknown_instances: true,
             path: Some(path),
+            properties: properties_for_instance(instance),
         }
     }
+}
+
+/// Convert the serializable Roblox properties into Rojo's explicit property format.
+/// Instance identity and script source are represented elsewhere in the project.
+pub fn properties_for_instance(instance: &Instance) -> BTreeMap<String, serde_json::Value> {
+    let mut properties = BTreeMap::new();
+
+    for (name, value) in &instance.properties {
+        let name = name.as_str();
+        if matches!(name, "Name" | "Source" | "Tags" | "ScriptGuid" | "LinkedSource") {
+            continue;
+        }
+
+        // These values need instance-reference remapping or specialized Rojo
+        // metadata and cannot safely be copied as ordinary explicit properties.
+        if matches!(
+            value,
+            Variant::Ref(_)
+                | Variant::SharedString(_)
+                | Variant::NetAssetRef(_)
+                | Variant::Attributes(_)
+                | Variant::Tags(_)
+                | Variant::AssetContentMap(_)
+        ) {
+            continue;
+        }
+
+        if matches!(value, Variant::Bool(false)) && name == "Disabled" {
+            continue;
+        }
+
+        let Ok(encoded) = serde_json::to_value(value) else {
+            continue;
+        };
+        let Some((type_name, property_value)) = encoded
+            .as_object()
+            .and_then(|object| object.iter().next())
+        else {
+            continue;
+        };
+
+        properties.insert(
+            name.to_owned(),
+            serde_json::json!({
+                "Type": type_name,
+                "Value": property_value,
+            }),
+        );
+    }
+
+    properties
 }
 
 pub trait InstructionReader {
