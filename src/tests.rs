@@ -568,7 +568,8 @@ fn attributes_are_serialized_in_rojo_explicit_property_format() {
         .with("Enabled", true)
         .with("DisplayName", "Test object")
         .with("Health", 125.5_f64)
-        .with("Offset", Vector3::new(1.0, 2.0, 3.0));
+        .with("Offset", Vector3::new(1.0, 2.0, 3.0))
+        .with("UnsupportedInteger", 7_i32);
     let tree = WeakDom::new(
         InstanceBuilder::new("Folder")
             .with_name("AttributedFolder")
@@ -590,6 +591,10 @@ fn attributes_are_serialized_in_rojo_explicit_property_format() {
                 "Offset": {"Vector3": [1.0, 2.0, 3.0]}
             }
         }))
+    );
+    assert!(
+        !properties["Attributes"]["Attributes"].as_object().unwrap().contains_key("UnsupportedInteger"),
+        "unsupported attribute types must not be emitted into Rojo project data"
     );
 }
 
