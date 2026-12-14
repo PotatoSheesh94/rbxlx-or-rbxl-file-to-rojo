@@ -180,7 +180,7 @@ pub fn properties_for_instance(instance: &Instance) -> BTreeMap<String, serde_js
         // cannot be represented by this property format and must be omitted.
         if let Variant::Content(content) = value {
             if let Some(uri) = content.as_uri() {
-                properties.insert(name.to_owned(), serde_json::json!({"Content": uri}));
+                properties.insert(name.to_owned(), serde_json::json!(uri));
             }
             continue;
         }
