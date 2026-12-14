@@ -600,7 +600,10 @@ fn attributes_are_serialized_in_rojo_explicit_property_format() {
         }))
     );
     assert!(
-        !properties["Attributes"]["Attributes"].as_object().unwrap().contains_key("UnsupportedInteger"),
+        !properties["Attributes"]["Attributes"]
+            .as_object()
+            .unwrap()
+            .contains_key("UnsupportedInteger"),
         "unsupported attribute types must not be emitted into Rojo project data"
     );
 
