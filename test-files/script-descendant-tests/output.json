@@ -13,25 +13,6 @@
               "contents": {
                 "Bytes": "{\n  \"ignoreUnknownInstances\": true\n}"
               }
-            },
-            "ScriptWithNoScriptsInside": {
-              "contents": {
-                "Vfs": {
-                  "files": {
-                    "init.meta.json": {
-                      "contents": {
-                        "Bytes": "{\n  \"ignoreUnknownInstances\": true\n}"
-                      }
-                    },
-                    "init.server.lua": {
-                      "contents": {
-                        "Bytes": "print(\"Hello world!\")\n"
-                      }
-                    }
-                  },
-                  "tree": {}
-                }
-              }
             }
           },
           "tree": {}
@@ -98,6 +79,25 @@
             "init.meta.json": {
               "contents": {
                 "Bytes": "{\n  \"className\": \"BindableFunction\",\n  \"ignoreUnknownInstances\": true\n}"
+              }
+            }
+          },
+          "tree": {}
+        }
+      }
+    },
+    "Folder/ScriptWithNoScriptsInside": {
+      "contents": {
+        "Vfs": {
+          "files": {
+            "init.meta.json": {
+              "contents": {
+                "Bytes": "{\n  \"ignoreUnknownInstances\": true\n}"
+              }
+            },
+            "init.server.lua": {
+              "contents": {
+                "Bytes": "print(\"Hello world!\")\n"
               }
             }
           },
