@@ -72,20 +72,18 @@ fn virtual_files_equal(
             return false;
         };
         match (&left_file.contents, &right_file.contents) {
-                (VirtualFileContents::Bytes(left), VirtualFileContents::Bytes(right))
-                    if name.ends_with(".meta.json") =>
-                {
-                    meta_json_equal(left, right)
-                }
-                (VirtualFileContents::Bytes(left), VirtualFileContents::Bytes(right)) => {
-                    left == right
-                }
-                (VirtualFileContents::Instance(left), VirtualFileContents::Instance(right)) => {
-                    left == right
-                }
-                (VirtualFileContents::Vfs(left), VirtualFileContents::Vfs(right)) => {
-                    legacy_snapshot_matches(left, right)
-                }
+            (VirtualFileContents::Bytes(left), VirtualFileContents::Bytes(right))
+                if name.ends_with(".meta.json") =>
+            {
+                meta_json_equal(left, right)
+            }
+            (VirtualFileContents::Bytes(left), VirtualFileContents::Bytes(right)) => left == right,
+            (VirtualFileContents::Instance(left), VirtualFileContents::Instance(right)) => {
+                left == right
+            }
+            (VirtualFileContents::Vfs(left), VirtualFileContents::Vfs(right)) => {
+                legacy_snapshot_matches(left, right)
+            }
             _ => false,
         }
     }) && right
