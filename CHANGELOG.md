@@ -11,6 +11,7 @@
 - Preserve serializable Roblox instance properties in Rojo project tree and meta files using Rojo's native Variant representation, with regression coverage for folder and script properties.
 - Preserve Rojo-supported Roblox instance attributes through the explicit `Attributes` property format, filtering unsupported attribute types individually. Regression coverage includes Bool, String, Float64, Vector3, and unsupported Int32 values.
 - Preserve CollectionService tags through Rojo's explicit `Tags` property format, with regression coverage for multiple tags.
+- Remap object references across separately exported model files using Rojo 7.5+'s `Rojo_Id` and `Rojo_Target_<Property>` attribute convention, with a cross-service regression fixture.
 - Export non-script-only instance subtrees as standalone binary Roblox models, falling back to XML models when needed. Mount top-level model files in the Rojo project tree and add regression coverage for complete nested subtree preservation.
 - Represent script instances with descendants as folders containing init scripts, keeping non-script child models under the correct parent and mounting top-level script containers in the Rojo tree.
 - Document upstream parser allocation reports and the upstream maintainers' position that the parser is not intended to be hardened against malicious input.
