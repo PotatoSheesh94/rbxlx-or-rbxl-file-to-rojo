@@ -843,13 +843,12 @@ fn conversion_remaps_references_between_exported_model_files() {
         .get_by_ref(pointer_ref)
         .expect("ObjectValue pointer was missing");
     assert!(
-        !pointer.properties.contains_key(&rbx_dom_weak::ustr("Value")),
+        !pointer
+            .properties
+            .contains_key(&rbx_dom_weak::ustr("Value")),
         "cross-file Ref property should be represented through Rojo target attributes"
     );
-    let source_attributes = match pointer
-        .properties
-        .get(&rbx_dom_weak::ustr("Attributes"))
-    {
+    let source_attributes = match pointer.properties.get(&rbx_dom_weak::ustr("Attributes")) {
         Some(Variant::Attributes(attributes)) => attributes,
         _ => panic!("pointer did not receive Rojo reference attributes"),
     };
@@ -871,10 +870,7 @@ fn conversion_remaps_references_between_exported_model_files() {
     let target = target_tree
         .get_by_ref(target_ref)
         .expect("reference target Folder was missing");
-    let target_attributes = match target
-        .properties
-        .get(&rbx_dom_weak::ustr("Attributes"))
-    {
+    let target_attributes = match target.properties.get(&rbx_dom_weak::ustr("Attributes")) {
         Some(Variant::Attributes(attributes)) => attributes,
         _ => panic!("target did not receive a Rojo ID attribute"),
     };
