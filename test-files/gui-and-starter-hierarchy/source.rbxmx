@@ -133,6 +133,7 @@ return HUDController]]></ProtectedString>
           <Properties>
             <string name="Name">SurfacePanel</string>
             <float name="BackgroundTransparency">0</float>
+            <bool name="Visible">true</bool>
           </Properties>
           <Item class="TextLabel" referent="RBX22">
             <Properties>
