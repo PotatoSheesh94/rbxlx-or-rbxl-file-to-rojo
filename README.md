@@ -42,9 +42,15 @@ The converter uses `rbx-dom` for Roblox file decoding and the bundled Roblox ref
 
 Roblox place/model files are processed locally. No Roblox authentication keys, cookies, or Open Cloud API access are required.
 
-### Security note
+### Parser limitations and untrusted files
 
-Only convert Roblox files from sources you trust. The pinned upstream `rbx-dom` versions used for binary parsing (`rbx_binary 3.0.1`) and attribute decoding (`rbx_types 3.1.0`) have unresolved upstream reports describing potentially excessive memory allocation when parsing specially crafted input ([binary parser report #670](https://github.com/rojo-rbx/rbx-dom/issues/670), [attribute parser report #671](https://github.com/rojo-rbx/rbx-dom/issues/671)). These reports are not a security advisory, and this project has not independently reproduced them. Until the upstream maintainers resolve or clarify them, do not treat this converter as safe for untrusted Roblox files.
+Only convert Roblox files from sources you trust. The pinned upstream `rbx-dom` versions used for binary parsing (`rbx_binary 3.0.1`) and attribute decoding (`rbx_types 3.1.0`) have open reports describing potentially excessive memory allocation for specially crafted input ([binary parser report #670](https://github.com/rojo-rbx/rbx-dom/issues/670), [attribute parser report #671](https://github.com/rojo-rbx/rbx-dom/issues/671)). These are not published security advisories, and this project has not independently reproduced the reports.
+
+The upstream maintainers have stated in #670 that `rbx-dom` is not intended to be a security-hardened parser for maliciously crafted files. They also noted that adding strict allocation limits could require changing the current pre-allocation strategy and may have performance costs. Issue #671 has no maintainer response at the time of this documentation update. This project does not claim to resolve either report. Treat conversion of untrusted files as unsupported.
+
+## Conversion scope
+
+This is a script-focused converter, not a complete Roblox Studio place importer. It exports script-bearing hierarchies into a Rojo project. It does not guarantee preservation of every non-script instance, property, GUI, mesh, texture, object reference, or terrain feature.
 
 ## License
 
