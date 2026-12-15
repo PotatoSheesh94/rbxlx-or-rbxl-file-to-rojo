@@ -1,0 +1,274 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+      - "modernize/**"
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: Test (stable Rust)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Linux dialog build dependencies
+        run: |
+          sudo apt-get update || {
+            echo "Optional Microsoft apt source unavailable; disabling it for this runner."
+            while IFS= read -r source; do
+              sudo mv "$source" "$source.disabled"
+            done < <(grep -rl "packages.microsoft.com" /etc/apt/sources.list.d 2>/dev/null || true)
+            sudo apt-get update
+          }
+          sudo apt-get install --yes libgtk-3-dev pkg-config
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Check library without CLI dependencies
+        run: cargo check --locked --no-default-features
+      - name: Run all tests and features
+        run: cargo test --locked --all-features
+      - name: Run strict Clippy
+        run: cargo clippy --locked --all-targets --all-features -- -D warnings
+      - name: Verify release build
+        run: cargo build --locked --release --all-features
+
+  msrv:
+    name: MSRV (Rust 1.92)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Linux dialog build dependencies
+        run: |
+          sudo apt-get update || {
+            echo "Optional Microsoft apt source unavailable; disabling it for this runner."
+            while IFS= read -r source; do
+              sudo mv "$source" "$source.disabled"
+            done < <(grep -rl "packages.microsoft.com" /etc/apt/sources.list.d 2>/dev/null || true)
+            sudo apt-get update
+          }
+          sudo apt-get install --yes libgtk-3-dev pkg-config
+      - uses: dtolnay/rust-toolchain@1.92.0
+      - uses: Swatinem/rust-cache@v2
+      - name: Check declared minimum Rust version
+        run: cargo check --locked --all-features
+
+  rojo-integration:
+    name: Rojo project integration (7.7.1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Linux dialog build dependencies
+        run: |
+          sudo apt-get update || {
+            echo "Optional Microsoft apt source unavailable; disabling it for this runner."
+            while IFS= read -r source; do
+              sudo mv "$source" "$source.disabled"
+            done < <(grep -rl "packages.microsoft.com" /etc/apt/sources.list.d 2>/dev/null || true)
+            sudo apt-get update
+          }
+          sudo apt-get install --yes libgtk-3-dev pkg-config unzip
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build converter
+        run: cargo build --locked --release --all-features
+      - name: Install pinned Rojo CLI
+        env:
+          ROJO_URL: https://github.com/rojo-rbx/rojo/releases/download/v7.7.1/rojo-7.7.1-linux-x86_64.zip
+          ROJO_SHA256: 00feb4fa0829a1dd72b49df2639da519a352bfe13cadcd83969e2ba2bb5693c4
+        run: |
+          curl --fail --location --retry 3 "$ROJO_URL" --output "$RUNNER_TEMP/rojo.zip"
+          echo "$ROJO_SHA256  $RUNNER_TEMP/rojo.zip" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/rojo"
+          unzip -q "$RUNNER_TEMP/rojo.zip" -d "$RUNNER_TEMP/rojo"
+          chmod +x "$RUNNER_TEMP/rojo/rojo"
+          echo "$RUNNER_TEMP/rojo" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/rojo/rojo" --version
+      - name: Convert fixtures and build with Rojo
+        run: |
+          set -euo pipefail
+          found_fixture=false
+          for source in test-files/*/source.rbxmx; do
+            [[ -f "$source" ]] || continue
+            found_fixture=true
+            fixture="$(basename "$(dirname "$source")")"
+            echo "Testing fixture: $fixture"
+            output="$RUNNER_TEMP/rojo-integration/$fixture"
+            mkdir -p "$output"
+            ./target/release/rbxlx-to-rojo "$source" "$output"
+            project="$output/source/default.project.json"
+            test -s "$project"
+            if ! rojo build "$project" --output "$RUNNER_TEMP/$fixture.rbxl"; then
+              echo "Generated project JSON for $fixture:"
+              cat "$project"
+              python3 - "$project" "$RUNNER_TEMP" <<'PY'
+          import copy
+          import json
+          import pathlib
+          import subprocess
+          import sys
+
+          project_path = pathlib.Path(sys.argv[1])
+          temp_root = pathlib.Path(sys.argv[2])
+          document = json.loads(project_path.read_text())
+          child_key = next(key for key in document["tree"] if key != "$className")
+          child = document["tree"][child_key]
+          original_properties = child.get("$properties", {})
+          cases = {
+              "no-properties": lambda value: value.pop("$properties", None),
+              "no-class-name": lambda value: value.pop("$className", None),
+              "no-ignore-unknown": lambda value: value.pop("$ignoreUnknownInstances", None),
+              "no-path": lambda value: value.pop("$path", None),
+          }
+          for name, mutate in cases.items():
+              candidate = copy.deepcopy(document)
+              mutate(candidate["tree"][child_key])
+              candidate_path = project_path.with_name(f"diagnostic-{name}.project.json")
+              candidate_path.write_text(json.dumps(candidate, indent=2))
+              result = subprocess.run(
+                  ["rojo", "build", str(candidate_path), "--output", str(temp_root / f"diagnostic-{name}.rbxl")],
+                  capture_output=True,
+                  text=True,
+              )
+              print(f"Diagnostic {name}: exit={result.returncode}")
+              if result.stdout:
+                  print(result.stdout)
+              if result.stderr:
+                  print(result.stderr)
+          for property_name in original_properties:
+              candidate = copy.deepcopy(document)
+              candidate["tree"][child_key]["$properties"].pop(property_name)
+              candidate_path = project_path.with_name(f"diagnostic-without-{property_name}.project.json")
+              candidate_path.write_text(json.dumps(candidate, indent=2))
+              result = subprocess.run(
+                  ["rojo", "build", str(candidate_path), "--output", str(temp_root / f"diagnostic-without-{property_name}.rbxl")],
+                  capture_output=True,
+                  text=True,
+              )
+              print(f"Diagnostic without {property_name}: exit={result.returncode}")
+              if result.stderr:
+                  print(result.stderr)
+          PY
+              exit 1
+            fi
+            test -s "$RUNNER_TEMP/$fixture.rbxl"
+          done
+          if [[ "$found_fixture" != true ]]; then
+            echo "No test-files/*/source.rbxmx fixtures were found."
+            exit 1
+          fi
+
+      - name: Verify GUI and StarterPlayer hierarchy exports
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/rojo-integration/gui-and-starter-hierarchy/source"
+          expected_files=(
+            "default.project.json"
+            "src/StarterGui/TrainingHUD/init.meta.json"
+            "src/StarterGui/TrainingHUD/MainPanel/init.meta.json"
+            "src/StarterGui/TrainingHUD/MainPanel/DeployButton/init.meta.json"
+            "src/StarterGui/TrainingHUD/MainPanel/DeployButton/DeployController.client.lua"
+            "src/StarterGui/Notifications/NotificationText/NotificationController.client.lua"
+            "src/StarterPlayer/StarterPlayerScripts/PlayerBootstrap.client.lua"
+            "src/StarterPlayer/StarterPlayerScripts/Controllers/HUDController.lua"
+            "src/StarterPlayer/StarterCharacterScripts/CharacterSetup.client.lua"
+            "src/Workspace/DisplayStand/DisplaySurface/SurfacePanel/SurfaceTitle/SurfaceController.client.lua"
+            "src/Workspace/DisplayStand/Nameplate/NameText/NameplateController.client.lua"
+          )
+          for relative_path in "${expected_files[@]}"; do
+            if [[ ! -s "$root/$relative_path" ]]; then
+              echo "Missing expected GUI or StarterPlayer export: $relative_path"
+              find "$root" -maxdepth 8 -type f -print | sort
+              exit 1
+            fi
+          done
+
+
+      - name: Test independently captured Roblox binary fixtures
+        env:
+          FIXTURE_COMMIT: 59479fdb7ab62996ab5510060329346f6ccee61f
+          FIXTURE_BASE_URL: https://raw.githubusercontent.com/rojo-rbx/rbx-test-files/59479fdb7ab62996ab5510060329346f6ccee61f
+        run: |
+          set -euo pipefail
+          fixtures="$RUNNER_TEMP/real-roblox-binary-fixtures"
+          mkdir -p "$fixtures/input"
+          curl --fail --location --retry 3 "$FIXTURE_BASE_URL/models/attributes/binary.rbxm" --output "$fixtures/input/attributes.rbxm"
+          curl --fail --location --retry 3 "$FIXTURE_BASE_URL/models/expanded-terrain/binary.rbxm" --output "$fixtures/input/expanded-terrain.rbxm"
+          curl --fail --location --retry 3 "$FIXTURE_BASE_URL/places/baseplate-727-with-tags/binary.rbxl" --output "$fixtures/input/baseplate-727-with-tags.rbxl"
+          curl --fail --location --retry 3 "$FIXTURE_BASE_URL/places/expanded-terrain-published/binary.rbxl" --output "$fixtures/input/expanded-terrain-published.rbxl"
+          curl --fail --location --retry 3 "$FIXTURE_BASE_URL/models/content-mixed/binary.rbxm" --output "$fixtures/input/content-mixed.rbxm"
+          curl --fail --location --retry 3 "$FIXTURE_BASE_URL/models/imagelabel-content/binary.rbxm" --output "$fixtures/input/imagelabel-content.rbxm"
+          curl --fail --location --retry 3 "$FIXTURE_BASE_URL/models/two-particleemitters/binary.rbxm" --output "$fixtures/input/two-particleemitters.rbxm"
+          for input in "$fixtures"/input/*; do
+            name="$(basename "${input%.*}")"
+            output="$fixtures/output/$name"
+            mkdir -p "$output"
+            echo "Converting independently captured Roblox fixture: $(basename "$input")"
+            ./target/release/rbxlx-to-rojo "$input" "$output"
+            project="$output/$name/default.project.json"
+            test -s "$project"
+            rojo build "$project" --output "$fixtures/$name.rbxl"
+            test -s "$fixtures/$name.rbxl"
+          done
+
+  build:
+    name: Build (${{ matrix.os }})
+    needs: [test, msrv]
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+          - macos-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+      - name: Install Linux dialog build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update || {
+            echo "Optional Microsoft apt source unavailable; disabling it for this runner."
+            while IFS= read -r source; do
+              sudo mv "$source" "$source.disabled"
+            done < <(grep -rl "packages.microsoft.com" /etc/apt/sources.list.d 2>/dev/null || true)
+            sudo apt-get update
+          }
+          sudo apt-get install --yes libgtk-3-dev pkg-config
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build release binary
+        run: cargo build --locked --release --all-features
+      - name: Upload binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: rbxlx-to-rojo-${{ runner.os }}
+          path: |
+            target/release/rbxlx-to-rojo
+            target/release/rbxlx-to-rojo.exe
+          if-no-files-found: error
+          retention-days: 30

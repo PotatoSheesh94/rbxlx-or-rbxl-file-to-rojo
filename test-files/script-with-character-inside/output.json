@@ -1,15 +1,30 @@
 {
   "files": {
-    "ModuleScript.lua": {
+    "ModuleScript": {
       "contents": {
-        "Bytes": "return {}\n"
-      }
-    },
-    "ModuleScript.meta.json": {
-      "contents": {
-        "Bytes": "{\n  \"ignoreUnknownInstances\": true\n}"
+        "Vfs": {
+          "files": {
+            "init.lua": {
+              "contents": {
+                "Bytes": "return {}\n"
+              }
+            },
+            "init.meta.json": {
+              "contents": {
+                "Bytes": "{\n  \"ignoreUnknownInstances\": true\n}"
+              }
+            }
+          },
+          "tree": {}
+        }
       }
     }
   },
-  "tree": {}
+  "tree": {
+    "ModuleScript": {
+      "$className": "ModuleScript",
+      "$ignoreUnknownInstances": true,
+      "$path": "ModuleScript"
+    }
+  }
 }

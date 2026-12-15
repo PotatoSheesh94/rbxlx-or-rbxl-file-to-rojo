@@ -72,5 +72,11 @@
       }
     }
   },
-  "tree": {}
+  "tree": {
+    "Folder": {
+      "$className": "Folder",
+      "$ignoreUnknownInstances": true,
+      "$path": "Folder"
+    }
+  }
 }

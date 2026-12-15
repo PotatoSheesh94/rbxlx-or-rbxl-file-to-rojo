@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<roblox version="4">
+  <Item class="StarterGui" referent="RBX0">
+    <Properties>
+      <string name="Name">StarterGui</string>
+      <bool name="ResetPlayerGuiOnSpawn">true</bool>
+    </Properties>
+    <Item class="ScreenGui" referent="RBX1">
+      <Properties>
+        <string name="Name">TrainingHUD</string>
+        <bool name="Enabled">true</bool>
+        <int name="DisplayOrder">5</int>
+        <bool name="ResetOnSpawn">true</bool>
+      </Properties>
+      <Item class="Frame" referent="RBX2">
+        <Properties>
+          <string name="Name">MainPanel</string>
+          <float name="BackgroundTransparency">0.15</float>
+          <bool name="Visible">true</bool>
+        </Properties>
+        <Item class="TextLabel" referent="RBX3">
+          <Properties>
+            <string name="Name">Title</string>
+            <string name="Text">Training Status</string>
+            <bool name="TextScaled">true</bool>
+          </Properties>
+        </Item>
+        <Item class="TextButton" referent="RBX4">
+          <Properties>
+            <string name="Name">DeployButton</string>
+            <string name="Text">Deploy</string>
+            <bool name="Active">true</bool>
+          </Properties>
+          <Item class="UICorner" referent="RBX5">
+            <Properties>
+              <string name="Name">RoundedCorners</string>
+            </Properties>
+          </Item>
+          <Item class="LocalScript" referent="RBX6">
+            <Properties>
+              <string name="Name">DeployController</string>
+              <ProtectedString name="Source"><![CDATA[local button = script.Parent
+button.Activated:Connect(function()
+    print("Deploy requested")
+end)]]></ProtectedString>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="UIListLayout" referent="RBX7">
+          <Properties>
+            <string name="Name">Layout</string>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+    <Item class="ScreenGui" referent="RBX8">
+      <Properties>
+        <string name="Name">Notifications</string>
+        <int name="DisplayOrder">0</int>
+        <bool name="Enabled">true</bool>
+        <bool name="ResetOnSpawn">false</bool>
+      </Properties>
+      <Item class="TextLabel" referent="RBX9">
+        <Properties>
+          <string name="Name">NotificationText</string>
+          <string name="Text">Ready</string>
+          <bool name="TextScaled">false</bool>
+        </Properties>
+        <Item class="LocalScript" referent="RBX10">
+          <Properties>
+            <string name="Name">NotificationController</string>
+            <ProtectedString name="Source"><![CDATA[print("Notifications initialized")]]></ProtectedString>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="RBX11">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+      <bool name="LoadCharacterAppearance">true</bool>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="RBX12">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="LocalScript" referent="RBX13">
+        <Properties>
+          <string name="Name">PlayerBootstrap</string>
+          <ProtectedString name="Source"><![CDATA[print("Player scripts started")]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="Folder" referent="RBX14">
+        <Properties>
+          <string name="Name">Controllers</string>
+        </Properties>
+        <Item class="ModuleScript" referent="RBX15">
+          <Properties>
+            <string name="Name">HUDController</string>
+            <ProtectedString name="Source"><![CDATA[local HUDController = {}
+return HUDController]]></ProtectedString>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+    <Item class="StarterCharacterScripts" referent="RBX16">
+      <Properties>
+        <string name="Name">StarterCharacterScripts</string>
+      </Properties>
+      <Item class="LocalScript" referent="RBX17">
+        <Properties>
+          <string name="Name">CharacterSetup</string>
+          <ProtectedString name="Source"><![CDATA[print("Character scripts started")]]></ProtectedString>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="Workspace" referent="RBX18">
+    <Properties>
+      <string name="Name">Workspace</string>
+    </Properties>
+    <Item class="Part" referent="RBX19">
+      <Properties>
+        <string name="Name">DisplayStand</string>
+        <bool name="Anchored">true</bool>
+      </Properties>
+      <Item class="SurfaceGui" referent="RBX20">
+        <Properties>
+          <string name="Name">DisplaySurface</string>
+          <bool name="Enabled">true</bool>
+        </Properties>
+        <Item class="Frame" referent="RBX21">
+          <Properties>
+            <string name="Name">SurfacePanel</string>
+            <float name="BackgroundTransparency">0</float>
+            <bool name="Visible">true</bool>
+          </Properties>
+          <Item class="TextLabel" referent="RBX22">
+            <Properties>
+              <string name="Name">SurfaceTitle</string>
+              <string name="Text">Information Board</string>
+              <bool name="TextScaled">false</bool>
+            </Properties>
+            <Item class="LocalScript" referent="RBX23">
+              <Properties>
+                <string name="Name">SurfaceController</string>
+                <ProtectedString name="Source"><![CDATA[print("Surface display ready")]]></ProtectedString>
+              </Properties>
+            </Item>
+          </Item>
+        </Item>
+      </Item>
+      <Item class="BillboardGui" referent="RBX24">
+        <Properties>
+          <string name="Name">Nameplate</string>
+          <bool name="Enabled">true</bool>
+        </Properties>
+        <Item class="TextLabel" referent="RBX25">
+          <Properties>
+            <string name="Name">NameText</string>
+            <string name="Text">Training Display</string>
+            <bool name="TextScaled">false</bool>
+          </Properties>
+          <Item class="LocalScript" referent="RBX26">
+            <Properties>
+              <string name="Name">NameplateController</string>
+              <ProtectedString name="Source"><![CDATA[print("Nameplate ready")]]></ProtectedString>
+            </Properties>
+          </Item>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+</roblox>

@@ -4,16 +4,6 @@
       "contents": {
         "Vfs": {
           "files": {
-            "ScriptWithNoScriptsInside.meta.json": {
-              "contents": {
-                "Bytes": "{\n  \"ignoreUnknownInstances\": true\n}"
-              }
-            },
-            "ScriptWithNoScriptsInside.server.lua": {
-              "contents": {
-                "Bytes": "print(\"Hello world!\")\n"
-              }
-            },
             "ScriptWithNothingInside.server.lua": {
               "contents": {
                 "Bytes": ""
@@ -95,7 +85,32 @@
           "tree": {}
         }
       }
+    },
+    "Folder/ScriptWithNoScriptsInside": {
+      "contents": {
+        "Vfs": {
+          "files": {
+            "init.meta.json": {
+              "contents": {
+                "Bytes": "{\n  \"ignoreUnknownInstances\": true\n}"
+              }
+            },
+            "init.server.lua": {
+              "contents": {
+                "Bytes": "print(\"Hello world!\")\n"
+              }
+            }
+          },
+          "tree": {}
+        }
+      }
     }
   },
-  "tree": {}
+  "tree": {
+    "Folder": {
+      "$className": "Folder",
+      "$ignoreUnknownInstances": true,
+      "$path": "Folder"
+    }
+  }
 }

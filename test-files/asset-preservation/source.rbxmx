@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<roblox version="4">
+  <Item class="Model" referent="RBX0">
+    <Properties>
+      <string name="Name">AssetPreservation</string>
+    </Properties>
+    <Item class="MeshPart" referent="RBX1">
+      <Properties>
+        <string name="Name">Geometry</string>
+        <bool name="Anchored">true</bool>
+        <Content name="MeshContent"><url>rbxassetid://1234567890</url></Content>
+        <Content name="TextureContent"><url>rbxassetid://2345678901</url></Content>
+      </Properties>
+      <Item class="Decal" referent="RBX3">
+        <Properties>
+          <string name="Name">SurfaceDecal</string>
+          <Content name="TextureContent"><url>rbxasset://textures/SpawnLocation.png</url></Content>
+        </Properties>
+      </Item>
+      <Item class="ParticleEmitter" referent="RBX4">
+        <Properties>
+          <string name="Name">Sparkles</string>
+          <Content name="Texture"><url>rbxasset://textures/particles/sparkles_main.dds</url></Content>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="AnimationController" referent="RBX5">
+      <Properties>
+        <string name="Name">AnimationRig</string>
+      </Properties>
+      <Item class="Animation" referent="RBX6">
+        <Properties>
+          <string name="Name">WalkCycle</string>
+          <Content name="AnimationContent"><url>rbxassetid://3456789012</url></Content>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+</roblox>
