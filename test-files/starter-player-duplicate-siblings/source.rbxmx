@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<roblox version="4">
+  <Item class="StarterPlayer" referent="RBX0">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="RBX1">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="LocalScript" referent="RBX2">
+        <Properties>
+          <string name="Name">FirstController</string>
+          <ProtectedString name="Source"><![CDATA[print("first")]]></ProtectedString>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="StarterPlayerScripts" referent="RBX3">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="LocalScript" referent="RBX4">
+        <Properties>
+          <string name="Name">SecondController</string>
+          <ProtectedString name="Source"><![CDATA[print("second")]]></ProtectedString>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+</roblox>
