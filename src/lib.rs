@@ -414,11 +414,9 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
 
                         let instance_refs: Vec<Ref> =
                             group.iter().map(|(_, referent)| *referent).collect();
-                        let Some((extension, _contents)) = serialize_duplicate_group_model(
-                            self.tree,
-                            &instance_refs,
-                            &mount_name,
-                        ) else {
+                        let Some((extension, _contents)) =
+                            serialize_duplicate_group_model(self.tree, &instance_refs, &mount_name)
+                        else {
                             continue;
                         };
                         let filename = safe_model_filename(group[0].0, &mount_name, extension);
