@@ -419,7 +419,7 @@ impl<'a, I: InstructionReader + ?Sized> TreeIterator<'a, I> {
                         else {
                             continue;
                         };
-                        let filename = safe_model_filename(group[0].0, &mount_name, extension);
+                        let filename = format!("{mount_name}.{extension}");
                         child_partitions.insert(
                             mount_name.clone(),
                             Instruction::model_partition(folder_path.join(filename)),
